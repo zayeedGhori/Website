@@ -1,0 +1,130 @@
+:root {
+  color-scheme: light;
+  --purple: #7540a5;
+  --navy: #10234f;
+  --pale: #f0efd9;
+  --ink: #17233c;
+  --muted: #596477;
+  --white: #fff;
+  --line: #ded9e8;
+  --danger: #a42620;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--pale);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+h1, h2, h3 { color: var(--navy); line-height: 1.2; }
+h1 { margin: .2rem 0 .7rem; }
+h2 { margin: .2rem 0 1rem; }
+a { color: var(--purple); }
+button, .button {
+  display: inline-block;
+  border: 0;
+  border-radius: .6rem;
+  padding: .7rem 1rem;
+  background: var(--purple);
+  color: var(--white);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover, .button:hover { filter: brightness(.92); }
+button:disabled { opacity: .6; cursor: default; }
+.secondary { background: var(--navy); }
+.danger { background: var(--danger); }
+.muted, .eyebrow { color: var(--muted); }
+.eyebrow { margin: 0 0 .2rem; font-size: .82rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.error { color: var(--danger); font-weight: 650; }
+[hidden] { display: none !important; }
+
+.shell { max-width: 1180px; margin: 0 auto; padding: 1.2rem; }
+.topbar, .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.topbar { margin-bottom: 1rem; }
+.toolbar h2, .toolbar p { margin: .2rem 0; }
+.panel {
+  margin: 1rem 0;
+  padding: 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: .9rem;
+  background: var(--white);
+  box-shadow: 0 2px 9px #10234f12;
+}
+.narrow { max-width: 620px; margin: 3rem auto; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .8rem 1rem; align-items: end; }
+label { display: block; font-weight: 650; }
+input, select, textarea {
+  display: block;
+  width: 100%;
+  margin-top: .3rem;
+  border: 1px solid #b9b3c5;
+  border-radius: .45rem;
+  padding: .65rem .7rem;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+textarea { resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: .9rem; }
+form button { align-self: end; }
+.stats { display: flex; flex-wrap: wrap; gap: .8rem; }
+.stat { min-width: 120px; padding: .7rem 1rem; border-radius: .7rem; background: #f6f3fa; }
+.stat strong { display: block; color: var(--navy); font-size: 1.4rem; }
+.table-wrap { width: 100%; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { padding: .65rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--navy); color: #fff; }
+.action-row { display: flex; flex-wrap: wrap; gap: .4rem; }
+.action-row button { padding: .35rem .65rem; font-size: .9rem; }
+.notice { padding: .8rem; border-radius: .55rem; background: #f1eafb; }
+.warning { padding: .8rem; border-radius: .55rem; background: #fff2cc; color: #4a3500; }
+.success { padding: .8rem; border-radius: .55rem; background: #e2f5e8; color: #17572b; }
+.preview { overflow: auto; max-height: 22rem; padding: 1rem; border-radius: .6rem; background: #f6f4f9; white-space: pre-wrap; }
+.team-card, .result-card { margin: .65rem 0; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .65rem; background: #fff; }
+.station-editor-block { margin: .9rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: .7rem; background: #fbfaff; }
+.station-editor-block h3 { margin: .2rem 0; }
+.station-editor-block details, #story-editor details { margin: .7rem 0; }
+.station-editor-block summary, #story-editor summary { cursor: pointer; padding: .5rem 0; }
+.online { color: #16783a; font-weight: 700; }
+.offline { color: #687080; }
+.marker-list { display: flex; flex-wrap: wrap; gap: .4rem; }
+.marker { padding: .2rem .55rem; border-radius: 2rem; background: #eee8f5; font-size: .85rem; }
+
+.landing { display: grid; min-height: 100vh; place-items: center; padding: 1rem; }
+.landing-card { width: min(100%, 700px); padding: 2rem; border-radius: 1.2rem; background: #fff; text-align: center; box-shadow: 0 8px 36px #10234f1f; }
+.logo { width: 4.5rem; height: 4.5rem; border-radius: 50%; background: #fff; object-fit: contain; }
+.landing-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; margin: 1.6rem 0; }
+
+.play-header { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; padding: .8rem 1rem; background: var(--purple); color: white; }
+.play-header h1 { margin: 0; color: white; }
+.play-header .eyebrow { color: #f0efd9; }
+.play-header .logo { width: 3.5rem; height: 3.5rem; }
+#play-nav { display: flex; flex-wrap: wrap; gap: .3rem; margin-left: auto; }
+#play-nav a { padding: .35rem .6rem; border-radius: 2rem; color: white; text-decoration: none; }
+#play-nav a.active { background: var(--navy); }
+.play-content { max-width: 900px; margin: 1rem auto; }
+.play-content h1 { border-bottom: 4px solid var(--purple); padding-bottom: .35rem; }
+.play-content .card { margin: .8rem 0; padding: 1rem; border-radius: .8rem; background: white; }
+.play-content pre { white-space: pre-wrap; font: inherit; }
+.floor-plan { position: relative; overflow: hidden; border-radius: .8rem; }
+.floor-plan img { display: block; width: 100%; }
+.map-marker { position: absolute; transform: translate(-50%, -50%); max-width: 11rem; padding: .4rem .65rem; border-radius: 2rem; background: var(--purple); color: white; text-align: center; text-decoration: none; font-weight: 700; box-shadow: 0 2px 7px #0005; }
+.map-marker.locked { background: #777; }
+.feedback-button { display: inline-block; margin: 1rem 0; padding: 1rem 1.4rem; border-radius: .8rem; background: var(--purple); color: white; text-decoration: none; font-size: 1.2rem; font-weight: 800; }
+.youtube { position: relative; margin: 1rem 0; padding-top: 56.25%; }
+.youtube iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: .6rem; }
+
+@media (max-width: 650px) {
+  .shell { padding: .7rem; }
+  .panel { padding: .9rem; }
+  .topbar, .toolbar { align-items: flex-start; }
+  .play-header { align-items: flex-start; }
+  #play-nav { width: 100%; margin-left: 0; }
+  th, td { padding: .45rem; }
+}

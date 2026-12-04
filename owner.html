@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owner Administration · Dead Weight</title>
+  <link rel="stylesheet" href="/assets/platform.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Owner administration</p>
+        <h1>Story platform</h1>
+      </div>
+      <a href="/platform.html">Home</a>
+    </header>
+    <section id="login-panel" class="panel narrow">
+      <h2>Sign in</h2>
+      <form id="login-form">
+        <label>Email<input name="email" type="email" autocomplete="username" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Sign in</button>
+      </form>
+      <p class="error" id="login-error" role="alert"></p>
+    </section>
+    <section id="password-panel" class="panel narrow" hidden>
+      <h2>Set a new password</h2>
+      <p>This customer invitation has a temporary password. Set a new password before opening your assigned sessions.</p>
+      <form id="password-form">
+        <label>New password<input name="password" type="password" minlength="14" autocomplete="new-password" required></label>
+        <button>Update password</button>
+      </form>
+      <p class="error" id="password-error" role="alert"></p>
+    </section>
+    <div id="owner-app" hidden>
+      <div class="toolbar">
+        <p id="identity" class="muted"></p>
+        <button class="secondary" data-action="logout">Sign out</button>
+      </div>
+      <section class="panel">
+        <h2>Customer accounts</h2>
+        <form id="customer-form" class="form-grid">
+          <label>Company / organization<input name="organizationName" maxlength="160" required></label>
+          <label>Facilitator email<input name="email" type="email" maxlength="254" required></label>
+          <button>Create invited account</button>
+        </form>
+        <p class="muted">A one-time temporary password will appear after creation. Share it directly with the facilitator.</p>
+        <div id="invite-result" role="status"></div>
+        <div id="customers"></div>
+      </section>
+      <section class="panel">
+        <div class="toolbar">
+          <h2>Story catalog</h2>
+          <button id="new-story">Create story draft</button>
+        </div>
+        <div id="stories"></div>
+      </section>
+      <section id="story-editor" class="panel" hidden>
+        <div class="toolbar">
+          <h2 id="story-editor-title">Story editor</h2>
+          <button class="secondary" data-action="close-editor">Close</button>
+        </div>
+        <p>Complete the defined story sections. Text is plain text; HTML is not accepted. Publishing creates an immutable version, so existing sessions keep their original content.</p>
+        <form id="story-editor-form">
+          <details open>
+            <summary><b>Story identity and branding</b></summary>
+            <div class="form-grid">
+              <label>Title<input name="title" maxlength="100" required></label>
+              <label>Subtitle<input name="subtitle" maxlength="180" required></label>
+              <label>Description<input name="description" maxlength="1000" required></label>
+              <label>Logo asset path<input name="logo" placeholder="/assets/logo.png"></label>
+              <label>Floor plan asset path<input name="mapImage" placeholder="/assets/floor-plan.png"></label>
+            </div>
+          </details>
+          <details open>
+            <summary><b>Roles and case briefing</b></summary>
+            <div class="form-grid">
+              <label>Team roles (one per line)<textarea name="roles" rows="4" required></textarea></label>
+              <label>Briefing video ID (optional)<input name="briefingVideo" maxlength="20"></label>
+              <label>Briefing introduction<textarea name="briefingDescription" rows="3" required></textarea></label>
+              <label>Case details<textarea name="briefingDetails" rows="5" required></textarea></label>
+            </div>
+          </details>
+          <details open>
+            <summary><b>Suspects</b></summary>
+            <label>One per line: Name | description<textarea name="suspects" rows="6" required></textarea></label>
+          </details>
+          <details open>
+            <summary><b>Ordered activity stations</b></summary>
+            <div id="station-editor"></div>
+            <button type="button" class="secondary" id="add-station">Add station</button>
+          </details>
+          <details open>
+            <summary><b>Final answer and scoring</b></summary>
+            <div class="form-grid">
+              <label>Killer / correct answer<input name="killer" required></label>
+              <label>Final answer prompt<input name="motivePrompt" required></label>
+              <label>Evidence labels (one per line: Evidence name | real or red-herring)<textarea name="evidence" rows="7" required></textarea></label>
+            </div>
+          </details>
+          <details>
+            <summary><b>Solution and debrief</b></summary>
+            <div class="form-grid">
+              <label>Solution video ID (optional)<input name="debriefVideo" maxlength="20"></label>
+              <label>Solution<textarea name="solution" rows="5" required></textarea></label>
+              <label>Real evidence summary<textarea name="realEvidence" rows="3" required></textarea></label>
+              <label>Red herrings summary<textarea name="redHerrings" rows="3" required></textarea></label>
+              <label>Wrap-up<textarea name="wrapUp" rows="4" required></textarea></label>
+            </div>
+          </details>
+          <details>
+            <summary><b>Feedback and support</b></summary>
+            <div class="form-grid">
+              <label>Feedback URL (HTTPS)<input name="feedbackUrl" type="url"></label>
+              <label>Support email<input name="supportEmail" type="email"></label>
+            </div>
+          </details>
+        </form>
+        <div class="toolbar">
+          <button id="save-story">Save draft</button>
+          <button class="secondary" id="preview-story">Preview</button>
+          <span id="story-message" role="status"></span>
+        </div>
+        <pre id="story-preview" class="preview" hidden></pre>
+      </section>
+      <section class="panel">
+        <h2>Create a customer session</h2>
+        <form id="session-form" class="form-grid">
+          <label>Customer company<select name="organizationId" required></select></label>
+          <label>Assigned facilitator<select name="facilitatorId" required></select></label>
+          <label>Published story<select name="storyId" required></select></label>
+          <label>Booking / session name<input name="companyName" maxlength="160" required></label>
+          <label>Team access code (6-32 characters)<input name="accessCode" minlength="6" maxlength="32" pattern="[A-Za-z0-9-]+" required></label>
+          <label>Scheduled start (optional)<input name="scheduledStart" type="datetime-local"></label>
+          <label>Scheduled end (optional)<input name="scheduledEnd" type="datetime-local"></label>
+          <button>Create session</button>
+        </form>
+        <div id="session-created" role="status"></div>
+        <div id="sessions"></div>
+      </section>
+      <section class="panel">
+        <h2>Global story history</h2>
+        <div id="history"></div>
+      </section>
+    </div>
+  </main>
+  <script src="/assets/platform.js"></script>
+</body>
+</html>

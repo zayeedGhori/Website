@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "identity": {
+    "title": "Dead Weight",
+    "subtitle": "Who Killed the Wellness Director?",
+    "description": "A collaborative wellness-themed murder mystery.",
+    "logo": "/assets/Nerdy%20Nutrition%20Logo.jpg",
+    "mapImage": "/assets/Dead%20Weight%20Office%20Blueprint.png"
+  },
+  "roles": [
+    "Timekeeper",
+    "Note Taker",
+    "Lead Detective",
+    "Clue Tracker"
+  ],
+  "feedbackUrl": "https://docs.google.com/forms/d/e/1FAIpQLSc48lNiVkgpcIjuFo_3XobjEeYuCH_ZV8p9K92TeA_IJ1fJDw/viewform",
+  "supportEmail": "YOUR_SUPPORT_EMAIL",
+  "briefing": {
+    "videoId": "",
+    "description": "Elliot Crane, Head of Corporate Wellness Strategy at HR Innovations Inc., has been found dead. Your team has about an hour to investigate, complete four wellbeing activities, and name the killer.",
+    "details": "Early this morning, just before the workday began, Elliot Crane was discovered in the hallway outside his office. A tipped-over blueberry smoothie was beside him. The smoothie was untouched beyond a few sips; the wellness posters were slightly torn, and his step tracker showed no movement for six hours."
+  },
+  "suspects": [
+    {
+      "name": "Casey Caldwell",
+      "description": "Add title and relationship to Elliot"
+    },
+    {
+      "name": "Riley Marks",
+      "description": "Chief Financial Officer"
+    },
+    {
+      "name": "Morgan Lee",
+      "description": "Add title and relationship to Elliot"
+    },
+    {
+      "name": "Sasha Singh",
+      "description": "Add title and relationship to Elliot"
+    },
+    {
+      "name": "Alex Rivera",
+      "description": "Add title and relationship to Elliot"
+    }
+  ],
+  "stations": [
+    {
+      "id": "station-1",
+      "room": "Executive Lunchroom",
+      "activity": "SMART Goals",
+      "instructions": "As a team, build a goal for each teammate that is Specific, Measurable, Achievable, Realistic and Time-bound. Example: over the next month I will start weightlifting, going 3 times a week, and plan my routine first. Bonus: add it to your calendar as a non-negotiable.",
+      "unlockCode": "SMART1",
+      "clue": "Clue 1: Payment Receipt\nFound in the Executive Lunchroom, fallen under the table. There is a fingerprint on it. Vendor Code 9983, \"Wellnessentials Inc.\" Order date Nov 25, 7:21 pm. Order DWK-0425-TOX, to the Executive Department.\n\"Clarity & Drive\" Complex (stimulant)\n\"Restorative Sleep\" Tincture (sedative)\n\"Metabolic Reset\" Capsule (cleanse)\nNote: labeled \"Wellness Supplies\" for discretion. Do not mix together under any circumstances, will be toxic. Authorized by Desktop Unit D3-CFO. Delivered Nov 26, 3:14 pm. Signed: Riley Marks.\nIs there anything else suspect?",
+      "videoId": "",
+      "mapPosition": {
+        "x": 40,
+        "y": 40
+      },
+      "hints": [
+        "Look at who authorized the purchase and who signed for it. Are they necessarily the person who acted?",
+        "The fingerprint and the signature may not tell the same story.",
+        "A signature pointing at Riley is not proof Riley did it."
+      ]
+    },
+    {
+      "id": "station-2",
+      "room": "Exec Boardroom",
+      "activity": "Box Breathing & 5 Senses",
+      "instructions": "Box breathing: sit comfortably, feet on the floor. Inhale 4 seconds, hold 4, exhale 4, hold 4. Repeat 4 times. 5 Senses: name 5 things you see, 4 you feel, 3 you hear, 2 you smell, 1 you taste, and write them down.",
+      "unlockCode": "BREATHE2",
+      "clue": "Clue 2: Sticky Note and Email\nSticky note in Casey's garbage can: \"Casey - Your team's wellness scores are a disaster. High stress, 30% missed step goals. You need to pull it together before the CEO sees this. We launch Friday, ready or not. - EC\"\nEmail, Sasha Singh to Elliot Crane (cc Security, IT, HR), Tue Nov 26, 10:19 AM, \"URGENT - Terminated Contractor\": \"This is an issue. Security, IT and HR are supposed to be made aware in advance so we can follow the proper protocols. Morgan left without returning his badge and laptop.\"",
+      "videoId": "",
+      "mapPosition": {
+        "x": 69.5,
+        "y": 34
+      },
+      "hints": [
+        "Who was angry or under pressure? Who has already left the company?",
+        "The note was in Casey's trash, but the email mentions someone who didn't hand something back.",
+        "The sticky note is a red herring. The unreturned badge matters."
+      ]
+    },
+    {
+      "id": "station-3",
+      "room": "Security Office",
+      "activity": "Chair Stretches",
+      "instructions": "One-minute routine, 15 seconds each: shoulder rolls (forward and back), gentle neck tilts, seated twist, reach both arms up then relax. Only do these if you have no underlying injuries, pregnancy or discomfort. Anyone can sit it out and join the discussion.",
+      "unlockCode": "STRETCH3",
+      "clue": "Clue 3: Contract Review Email and Badge Report\nEmail, Elliot Crane to Morgan Lee, Mon Nov 25, 4:35 PM, \"URGENT - Contract Review\": the Wellness Application Software will not be finished by launch and costs have exceeded the quote. \"Your contract is being terminated, effective immediately. Return your badge and laptop to the security office.\"\nInternal Access Control Report (after-hours swipes):\nNov 25, 7:00 PM, Badge #4591, Executive Hallway (C-Suite)\nNov 27, 4:23 AM, Badge #4591, Main Office Staff Kitchen Area\nBadge #1586 logged as regular entrance at 5:00 AM. No other activity 9 PM to 5 AM. Cameras recorded faint motion, but no video due to lens obstruction. Flagged for internal review.",
+      "videoId": "",
+      "mapPosition": {
+        "x": 20.5,
+        "y": 63.5
+      },
+      "hints": [
+        "Count the after-hours badge swipes and note the ID numbers.",
+        "One badge ID is not the regular one. Whose could it be?",
+        "Badge #4591 belongs to the terminated contractor."
+      ]
+    },
+    {
+      "id": "station-4",
+      "room": "IT Department",
+      "activity": "Reading Labels",
+      "instructions": "Compare each pair of product labels and decide which is the better wellness choice, and why: 1. Breakfast, 2. Snack, 3. Hydration. Then ask: how could you make it your own so you enjoy it (favourite fruit in your smoothie)? What else do you notice?",
+      "unlockCode": "LABELS4",
+      "clue": "Clue 4: Email and IT Security Log\nEmail, Elliot Crane to Sasha Singh, Tue Nov 26, 10:14 AM, \"URGENT - Terminated Contractor\": \"Morgan Lee's contract was terminated at the end of day yesterday. I have not heard anything since. Please respond asap to let me know if he has returned his laptop and badge.\"\nI.T. Security Log, Anomalous Network Activity (report Nov 27): user ID Riley Marks (CFO), Desktop Unit D3-CFO. Unauthorized after-hours web transaction Nov 25, 7:16 to 7:31 PM, Top Floor Executive Wing (Riley's office), site Wellnessentials Inc. Purchase order DWK-0425-TOX for custom chemical/botanical components. Severity HIGH.\nAnalyst conclusion: login mismatch. The user ID (Riley Marks) was used, but there is no indication the employee was in the building at the time.",
+      "videoId": "",
+      "mapPosition": {
+        "x": 21,
+        "y": 53
+      },
+      "hints": [
+        "Read the analyst conclusion carefully.",
+        "Riley's login was used, but Riley wasn't in the building.",
+        "Someone else used Riley's computer, matching the 7:00 PM badge swipe on Nov 25."
+      ]
+    }
+  ],
+  "answer": {
+    "killer": "Morgan Lee",
+    "evidence": [
+      {
+        "label": "Termination letter",
+        "isReal": true
+      },
+      {
+        "label": "Fingerprint on the receipt",
+        "isReal": true
+      },
+      {
+        "label": "Morgan's badge swipe",
+        "isReal": true
+      },
+      {
+        "label": "Sticky note to Casey",
+        "isReal": false
+      },
+      {
+        "label": "Riley's signature on the receipt",
+        "isReal": false
+      },
+      {
+        "label": "Activity on Riley's computer",
+        "isReal": false
+      }
+    ],
+    "motivePrompt": "Explain the motive, method, and how the suspect gained access."
+  },
+  "debrief": {
+    "videoId": "",
+    "solution": "Morgan Lee was angry after being fired when the wellness app rollout failed. Morgan kept a badge, returned after hours, used Riley?s computer to buy the poisonous ingredients, and put them in Elliot?s blender.",
+    "realEvidence": "Termination letter; fingerprint on the receipt; Morgan?s badge swipe.",
+    "redHerrings": "Sticky note; Riley?s signature; activity on Riley?s computer.",
+    "wrapUp": "In one hour, your team practiced breathing, read labels, set goals, and tried chair yoga. Discuss which activities you may use in daily life."
+  }
+}

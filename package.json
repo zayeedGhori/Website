@@ -1,0 +1,20 @@
+{
+  "name": "dead-weight-story-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hosted multi-customer platform for Dead Weight and reusable mystery activities",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "migrate": "node scripts/migrate.js",
+    "seed:story": "node scripts/seed-story.js",
+    "migrate:legacy": "node scripts/migrate-legacy-data.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

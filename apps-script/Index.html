@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="dw-view" content="<?= view ?>">
+    <meta name="dw-join" content="<?= joinToken ?>">
+    <meta name="dw-google-client-id" content="<?= googleClientId ?>">
+    <meta name="dw-web-app-url" content="<?= webAppUrl ?>">
+    <meta name="dw-asset-base" content="<?= assetBaseUrl ?>">
+    <title>Dead Weight · Digital Mystery</title>
+    <?!= include_('Styles'); ?>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="<?= webAppUrl ?>?view=home">
+        <img id="brand-logo" alt="Nerdy Nutrition">
+        <span><small>Nerdy Nutrition</small><strong>Dead Weight</strong></span>
+      </a>
+      <nav id="top-navigation"></nav>
+    </header>
+    <main id="app" class="shell">
+      <section id="message" class="panel" role="status" hidden></section>
+      <section id="signin" class="panel narrow" hidden>
+        <p class="eyebrow">Secure account access</p>
+        <h1>Sign in with Google</h1>
+        <p id="signin-description">Only email addresses invited by the owner can access facilitator tools.</p>
+        <div id="google-button"></div>
+        <p id="signin-error" class="error" role="alert"></p>
+      </section>
+      <section id="home-view" class="panel landing" hidden>
+        <img id="landing-logo" class="large-logo" alt="Nerdy Nutrition">
+        <p class="eyebrow">Digital team activity</p>
+        <h1>Dead Weight</h1>
+        <p>Who Killed the Wellness Director?</p>
+        <p>Run a self-guided wellness mystery online. Teams join a private session link, and their facilitator follows progress from a live portal.</p>
+        <div class="actions">
+          <a class="button" href="<?= webAppUrl ?>?view=facilitator">Facilitator sign in</a>
+          <a class="button secondary" href="<?= webAppUrl ?>?view=owner">Owner administration</a>
+        </div>
+        <p class="muted">Need a session? Contact your activity provider for a team link and access code.</p>
+      </section>
+      <section id="owner-view" hidden>
+        <div class="section-head">
+          <div><p class="eyebrow">Owner administration</p><h1>Story platform</h1></div>
+          <button class="secondary" data-logout>Sign out</button>
+        </div>
+        <section class="panel">
+          <h2>Customer facilitator accounts</h2>
+          <form id="invite-form" class="grid">
+            <label>Company name<input name="organizationName" maxlength="160" required></label>
+            <label>Facilitator Google account email<input name="email" type="email" maxlength="254" required></label>
+            <button>Invite facilitator</button>
+          </form>
+          <p class="muted">The facilitator signs in with this Google account. Share the portal link; no password is created.</p>
+          <div id="invite-result"></div>
+          <div id="customers"></div>
+        </section>
+        <section class="panel">
+          <div class="section-head"><h2>Story catalog</h2><button id="new-story">Create story</button></div>
+          <div id="story-list"></div>
+        </section>
+        <section id="story-editor" class="panel" hidden>
+          <div class="section-head"><h2 id="story-editor-heading">Story editor</h2><button class="secondary" id="close-story-editor">Close</button></div>
+          <p>Use plain text in each field. Publishing creates an immutable version, so existing sessions retain their version.</p>
+          <form id="story-form">
+            <details open><summary>Identity and branding</summary><div class="grid">
+              <label>Title<input name="title" maxlength="100" required></label>
+              <label>Subtitle<input name="subtitle" maxlength="180" required></label>
+              <label>Description<textarea name="description" rows="3" required></textarea></label>
+              <label>Logo URL or /assets path<input name="logo"></label>
+              <label>Map image URL or /assets path<input name="mapImage"></label>
+            </div></details>
+            <details open><summary>Roles and briefing</summary><div class="grid">
+              <label>Roles (one per line)<textarea name="roles" rows="4" required></textarea></label>
+              <label>Briefing video ID<input name="briefingVideo"></label>
+              <label>Briefing introduction<textarea name="briefingDescription" rows="3" required></textarea></label>
+              <label>Case details<textarea name="briefingDetails" rows="5" required></textarea></label>
+            </div></details>
+            <details open><summary>Suspects</summary>
+              <label>One per line: Name | description<textarea name="suspects" rows="6" required></textarea></label>
+            </details>
+            <details open><summary>Ordered stations</summary>
+              <div id="station-editor"></div>
+              <button id="add-station" class="secondary" type="button">Add station</button>
+            </details>
+            <details open><summary>Answer key and evidence</summary><div class="grid">
+              <label>Correct suspect<input name="killer" required></label>
+              <label>Answer prompt<input name="motivePrompt" required></label>
+              <label>Evidence, one per line: label | real or red-herring<textarea name="evidence" rows="7" required></textarea></label>
+            </div></details>
+            <details><summary>Solution and debrief</summary><div class="grid">
+              <label>Solution video ID<input name="debriefVideo"></label>
+              <label>Solution<textarea name="solution" rows="4" required></textarea></label>
+              <label>Real evidence summary<textarea name="realEvidence" rows="3" required></textarea></label>
+              <label>Red herrings summary<textarea name="redHerrings" rows="3" required></textarea></label>
+              <label>Wrap-up<textarea name="wrapUp" rows="4" required></textarea></label>
+            </div></details>
+            <details><summary>Feedback and support</summary><div class="grid">
+              <label>Feedback URL (HTTPS)<input name="feedbackUrl" type="url"></label>
+              <label>Support email<input name="supportEmail" type="email"></label>
+            </div></details>
+          </form>
+          <div class="actions"><button id="save-story">Save draft</button><button id="preview-story" class="secondary">Preview</button><button id="publish-current">Publish version</button></div>
+          <p id="story-message" role="status"></p><pre id="story-preview" class="preview" hidden></pre>
+        </section>
+        <section class="panel">
+          <h2>Create a customer session</h2>
+          <form id="session-form" class="grid">
+            <label>Company<select name="organizationId" required></select></label>
+            <label>Assigned facilitator<select name="facilitatorId" required></select></label>
+            <label>Published story<select name="storyId" required></select></label>
+            <label>Booking name<input name="companyName" maxlength="160" required></label>
+            <label>Team access code (6-32 characters)<input name="accessCode" minlength="6" maxlength="32" pattern="[A-Za-z0-9-]+" required></label>
+            <label>Scheduled start (optional)<input name="scheduledStart" type="datetime-local"></label>
+            <label>Scheduled end (optional)<input name="scheduledEnd" type="datetime-local"></label>
+            <button>Create session</button>
+          </form>
+          <div id="session-result"></div>
+          <div id="session-list"></div>
+        </section>
+        <section class="panel"><h2>Global story history</h2><div id="owner-history"></div></section>
+        <section class="panel"><h2>Import legacy event history</h2>
+          <p>Use this only after taking a backup of the old <code>data.json</code>. The import creates a closed historical session.</p>
+          <label>Paste the contents of data.json<textarea id="legacy-json" rows="5"></textarea></label>
+          <button id="import-legacy" class="secondary">Import once</button><p id="legacy-result" role="status"></p>
+        </section>
+      </section>
+      <section id="facilitator-view" hidden>
+        <div class="section-head">
+          <div><p class="eyebrow">Assigned sessions</p><h1>Facilitator portal</h1></div>
+          <button class="secondary" data-logout>Sign out</button>
+        </div>
+        <section class="panel">
+          <label>Session<select id="session-select"><option value="">Choose a session</option></select></label>
+          <p id="facilitator-status" role="status"></p>
+        </section>
+        <section id="facilitator-dashboard" class="panel" hidden>
+          <div id="session-summary"></div><div id="metrics" class="metrics"></div>
+          <div id="help-list"></div><h2>Teams</h2><div id="team-list"></div>
+          <h2>Submissions</h2><div id="submission-list"></div>
+          <button id="end-session" class="danger">End session and show thank-you screen</button>
+          <p id="end-result" role="status"></p>
+        </section>
+        <section class="panel"><h2>My session history</h2><div id="customer-history"></div></section>
+      </section>
+      <section id="team-view" hidden>
+        <div id="join-view" class="panel narrow" hidden>
+          <p class="eyebrow">Join session</p><h1 id="join-heading">Dead Weight</h1>
+          <p>Enter the session access code from your facilitator. Use the same team name on every phone.</p>
+          <form id="join-form">
+            <label>Access code<input name="accessCode" required></label>
+            <label>Team name<input name="teamName" maxlength="80" required></label>
+            <label>Your name<input name="playerName" maxlength="80" required></label>
+            <label>Your role<select name="role" required></select></label>
+            <button>Join team</button>
+          </form><p id="join-error" class="error" role="alert"></p>
+        </div>
+        <div id="team-play" hidden>
+          <header class="story-header">
+            <img id="story-logo" alt=""><div><p id="story-subtitle" class="eyebrow"></p><h1 id="story-title"></h1></div>
+            <nav id="team-navigation"></nav>
+          </header>
+          <div id="team-content" class="play-content"></div>
+          <footer id="team-footer"><button id="call-help" class="secondary">Call facilitator</button><span id="help-result" role="status"></span></footer>
+        </div>
+      </section>
+    </main>
+    <script>
+      window.DW_CONFIG = {
+        view: document.querySelector('meta[name="dw-view"]').content,
+        joinToken: document.querySelector('meta[name="dw-join"]').content,
+        googleClientId: document.querySelector('meta[name="dw-google-client-id"]').content,
+        webAppUrl: document.querySelector('meta[name="dw-web-app-url"]').content,
+        assetBaseUrl: document.querySelector('meta[name="dw-asset-base"]').content
+      };
+    </script>
+    <?!= include_('Client'); ?>
+  </body>
+</html>

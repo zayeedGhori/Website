@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <title>
+   Dead Weight: Who Killed the Wellness Director?
+  </title>
+  <link href="/assets/celebrations.css" rel="stylesheet"/>
+  <style>
+   :root {
+  --p: #8e44c7;
+  --n: #10234f;
+  --c: #eaeed0;
+  --w: #fff
+}
+
+* {
+  box-sizing: border-box
+}
+
+body {
+  margin: 0;
+  font: 17px/1.55 Georgia, serif;
+  background: var(--c);
+  color: var(--n)
+}
+
+header {
+  background: var(--p);
+  color: var(--c);
+  padding: .6rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 5
+}
+
+.brand {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .1rem
+}
+
+.brand img {
+  display: block;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain
+}
+
+.brand b {
+  font-size: 1.15rem;
+  margin-right: 0
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  flex: 1
+}
+
+nav[hidden] {
+  display: none
+}
+
+nav a {
+  color: var(--c);
+  text-decoration: none;
+  padding: .2rem .6rem;
+  border-radius: 1rem;
+  font-size: .85rem
+}
+
+nav a.on {
+  background: var(--n)
+}
+
+nav a.lock {
+  opacity: .4;
+  pointer-events: none
+}
+
+#timer {
+  font: bold 1.1rem monospace
+}
+
+main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 1.2rem 1rem 3rem
+}
+
+h1,
+h2 {
+  color: var(--n)
+}
+
+h1 {
+  border-bottom: 5px solid var(--p);
+  padding-bottom: .3rem
+}
+
+.card {
+  background: var(--w);
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+  box-shadow: 0 1px 4px #0002
+}
+
+.thank-you {
+  max-width: 700px;
+  margin: 3rem auto;
+  padding: 2rem;
+  border-radius: 16px;
+  background: var(--w);
+  box-shadow: 0 2px 12px #0002;
+  text-align: center
+}
+
+.thank-you h1 {
+  border: 0;
+  padding: 0
+}
+
+.feedback-button {
+  display: inline-block;
+  margin: 1rem 0;
+  padding: 1rem 2rem;
+  border-radius: 12px;
+  background: var(--p);
+  box-shadow: 0 3px 8px #0003;
+  color: #fff;
+  font: 700 1.2rem/1.3 system-ui, sans-serif;
+  text-decoration: none
+}
+
+.feedback-button:hover,
+.feedback-button:focus-visible {
+  background: var(--n)
+}
+
+.btn,
+button {
+  background: var(--p);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: .55rem 1.1rem;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block
+}
+
+button.alt {
+  background: var(--n)
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  width: 100%;
+  padding: .45rem;
+  border: 2px solid #c9b3e3;
+  border-radius: 6px;
+  margin: .2rem 0 .7rem
+}
+
+.v {
+  position: relative;
+  padding-top: 56.25%;
+  margin: 1rem 0
+}
+
+.v iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 8px
+}
+
+.ph {
+  background: #fff8;
+  border: 2px dashed var(--p);
+  padding: 1rem;
+  border-radius: 8px;
+  text-align: center
+}
+
+.floor-plan {
+  position: relative;
+  max-width: 860px;
+  margin: 1rem auto;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px #0003
+}
+
+.floor-plan img {
+  display: block;
+  width: 100%;
+  height: auto
+}
+
+.map-marker {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  max-width: clamp(5.5rem, 18vw, 10rem);
+  padding: .35rem .55rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: var(--p);
+  box-shadow: 0 2px 6px #0006;
+  color: #fff;
+  font: 600 clamp(.55rem, 1.2vw, .78rem)/1.15 system-ui, sans-serif;
+  text-align: left;
+  text-decoration: none
+}
+
+.map-marker-number,
+.map-marker-symbol {
+  display: grid;
+  flex: 0 0 1.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--p);
+  font-weight: 700
+}
+
+.map-marker-name {
+  min-width: 0
+}
+
+.map-marker.lock {
+  background: #696969;
+  cursor: not-allowed;
+  pointer-events: none
+}
+
+.map-marker.lock .map-marker-number {
+  color: #555
+}
+
+.map-marker.crime-scene {
+  width: 2rem;
+  height: 2rem;
+  justify-content: center;
+  padding: .15rem;
+  background: var(--n)
+}
+
+.map-marker.crime-scene .map-marker-symbol {
+  flex-basis: 1.4rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--n)
+}
+
+.map-marker:focus-visible {
+  z-index: 2;
+  outline: 3px solid #ffbf47;
+  outline-offset: 3px
+}
+
+@media(max-width:500px) {
+  .map-marker {
+    gap: .2rem;
+    max-width: clamp(5.25rem, 25vw, 7rem);
+    padding: .2rem .3rem;
+    font-size: .58rem
+  }
+
+  .map-marker-number,
+  .map-marker-symbol {
+    flex-basis: 1.2rem;
+    width: 1.2rem;
+    height: 1.2rem
+  }
+}
+
+.clue {
+  border-left: 6px solid var(--p);
+  background: #f6f0fc;
+  padding: .6rem 1rem;
+  margin: .8rem 0;
+  font-size: .95rem
+}
+
+.clue h3 {
+  margin: .2rem 0
+}
+
+.ok {
+  color: #1a7f37;
+  font-weight: bold
+}
+
+.bad {
+  color: #b3261e;
+  font-weight: bold
+}
+
+details {
+  margin: .4rem 0
+}
+
+summary {
+  cursor: pointer;
+  font-weight: bold
+}
+
+footer {
+  text-align: center;
+  font-size: .8rem;
+  padding: 1rem
+}
+
+label.ck {
+  display: block;
+  margin: .2rem 0
+}
+
+label.ck input {
+  width: auto;
+  margin-right: .5rem
+}
+  </style>
+ </head>
+ <body>
+  <div aria-hidden="true" class="dw-page-loader" hidden id="page-loader">
+   <span>Loading...</span>
+  </div>
+  <header>
+   <div class="brand">
+    <img src="/assets/Nerdy%20Nutrition%20Logo.jpg" alt="Nerdy Nutrition">
+    <b>Dead Weight</b>
+   </div>
+   <nav id="nav">
+   </nav>
+   <span id="timer">
+   </span>
+  </header>
+  <main id="app">
+  </main>
+  <footer>
+   Nerdy Nutrition Corporate Wellness ·
+   <a href="#" onclick="help();return false">
+    Call facilitator
+   </a>
+   ·
+   <a href="#" onclick="reset();return false">
+    Start over (new team)
+   </a>
+  </footer>
+  <script src="/assets/celebrations.js"></script>
+  <script>
+   /* ===== EDIT ME ===== */
+const CFG = {
+  support: 'YOUR_SUPPORT_EMAIL',
+  videos: {
+    case: '',
+    s1: '',
+    s2: '',
+    s3: '',
+    s4: '',
+    solve: ''
+  }, // paste YouTube video IDs (the part after v=)
+  suspects: [
+    ['Casey Caldwell', 'Add title and relationship to Elliot'],
+    ['Riley Marks', 'Chief Financial Officer'],
+    ['Morgan Lee', 'Add title and relationship to Elliot'],
+    ['Sasha Singh', 'Add title and relationship to Elliot'],
+    ['Alex Rivera', 'Add title and relationship to Elliot']
+  ],
+  stations: [{
+    room: 'Executive Lunchroom',
+    act: 'SMART Goals',
+    code: 'SMART1',
+    how: 'As a team, build a goal for each teammate that is <b>S</b>pecific, <b>M</b>easurable, <b>A</b>chievable, <b>R</b>ealistic and <b>T</b>ime-bound. Example: over the next month I will start weightlifting, going 3 times a week, and plan my routine first. Bonus: add it to your calendar as a non-negotiable.',
+    clue: '<h3>Clue 1: Payment Receipt</h3><p>Found in the Executive Lunchroom, fallen under the table. There is a <b>fingerprint</b> on it. Vendor Code 9983, "Wellnessentials Inc." Order date Nov 25, 7:21 pm. Order DWK-0425-TOX, to the Executive Department.</p><ul><li>"Clarity &amp; Drive" Complex (stimulant)</li><li>"Restorative Sleep" Tincture (sedative)</li><li>"Metabolic Reset" Capsule (cleanse)</li></ul><p>Note: labeled "Wellness Supplies" for discretion. <b>Do not mix together under any circumstances, will be toxic.</b> Authorized by Desktop Unit D3-CFO. Delivered Nov 26, 3:14 pm. Signed: Riley Marks.</p><p><i>Is there anything else suspect?</i></p>'
+  }, {
+    room: 'Exec Boardroom',
+    act: 'Box Breathing &amp; 5 Senses',
+    code: 'BREATHE2',
+    how: '<b>Box breathing:</b> sit comfortably, feet on the floor. Inhale 4 seconds, hold 4, exhale 4, hold 4. Repeat 4 times. <b>5 Senses:</b> name 5 things you see, 4 you feel, 3 you hear, 2 you smell, 1 you taste, and write them down.',
+    clue: '<h3>Clue 2: Sticky Note and Email</h3><p><b>Sticky note</b> in Casey\'s garbage can: "Casey &ndash; Your team\'s wellness scores are a disaster. High stress, 30% missed step goals. You need to pull it together before the CEO sees this. We launch Friday, ready or not. &ndash; EC"</p><p><b>Email, Sasha Singh to Elliot Crane (cc Security, IT, HR), Tue Nov 26, 10:19 AM, "URGENT - Terminated Contractor":</b> "This is an issue. Security, IT and HR are supposed to be made aware in advance so we can follow the proper protocols. Morgan left without returning his badge and laptop."</p>'
+  }, {
+    room: 'Security Office',
+    act: 'Chair Stretches',
+    code: 'STRETCH3',
+    how: 'One-minute routine, 15 seconds each: shoulder rolls (forward and back), gentle neck tilts, seated twist, reach both arms up then relax. <b>Only do these if you have no underlying injuries, pregnancy or discomfort.</b> Anyone can sit it out and join the discussion.',
+    clue: '<h3>Clue 3: Contract Review Email and Badge Report</h3><p><b>Email, Elliot Crane to Morgan Lee, Mon Nov 25, 4:35 PM, "URGENT - Contract Review":</b> the Wellness Application Software will not be finished by launch and costs have exceeded the quote. "Your contract is being terminated, effective immediately. Return your badge and laptop to the security office."</p><p><b>Internal Access Control Report (after-hours swipes):</b></p><ul><li>Nov 25, 7:00 PM, Badge <b>#4591</b>, Executive Hallway (C-Suite)</li><li>Nov 27, 4:23 AM, Badge <b>#4591</b>, Main Office Staff Kitchen Area</li></ul><p>Badge #1586 logged as regular entrance at 5:00 AM. No other activity 9 PM to 5 AM. Cameras recorded faint motion, but no video due to lens obstruction. <b>Flagged for internal review.</b></p>'
+  }, {
+    room: 'IT Department',
+    act: 'Reading Labels',
+    code: 'LABELS4',
+    how: 'Compare each pair of product labels and decide which is the better wellness choice, and why: <b>1. Breakfast, 2. Snack, 3. Hydration.</b> Then ask: how could you make it your own so you enjoy it (favourite fruit in your smoothie)? What else do you notice?',
+    clue: '<h3>Clue 4: Email and IT Security Log</h3><p><b>Email, Elliot Crane to Sasha Singh, Tue Nov 26, 10:14 AM, "URGENT - Terminated Contractor":</b> "Morgan Lee\'s contract was terminated at the end of day yesterday. I have not heard anything since. Please respond asap to let me know if he has returned his laptop and badge."</p><p><b>I.T. Security Log, Anomalous Network Activity (report Nov 27):</b> user ID Riley Marks (CFO), Desktop Unit D3-CFO. Unauthorized after-hours web transaction Nov 25, 7:16 to 7:31 PM, Top Floor Executive Wing (Riley\'s office), site Wellnessentials Inc. Purchase order DWK-0425-TOX for custom chemical/botanical components. Severity HIGH.</p><p><b>Analyst conclusion:</b> login mismatch. The user ID (Riley Marks) was used, but there is no indication the employee was in the building at the time.</p>'
+  }],
+  hints: [
+    ['Look at who authorized the purchase and who signed for it. Are they necessarily the person who acted?', 'The fingerprint and the signature may not tell the same story.', 'A signature pointing at Riley is not proof Riley did it.'],
+    ['Who was angry or under pressure? Who has already left the company?', 'The note was in Casey\'s trash, but the email mentions someone who didn\'t hand something back.', 'The sticky note is a red herring. The unreturned badge matters.'],
+    ['Count the after-hours badge swipes and note the ID numbers.', 'One badge ID is not the regular one. Whose could it be?', 'Badge #4591 belongs to the terminated contractor.'],
+    ['Read the analyst conclusion carefully.', 'Riley\'s login was used, but Riley wasn\'t in the building.', 'Someone else used Riley\'s computer, matching the 7:00 PM badge swipe on Nov 25.']
+  ],
+  killer: 'Morgan Lee'
+};
+const EV = [
+  ['Termination letter', 1],
+  ['Fingerprint on the receipt', 1],
+  ["Morgan's badge swipe", 1],
+  ['Sticky note to Casey', 0],
+  ["Riley's signature on the receipt", 0],
+  ["Activity on Riley's computer", 0]
+];
+/* ===== END EDIT ===== */
+
+let S = JSON.parse(localStorage.getItem('dw') || '{}');
+S.u = S.u || 0;
+S.r = S.r || {};
+S.n = S.n || '';
+S.player = S.player || '';
+S.role = S.role || '';
+S.notes = S.notes || '';
+S.id = S.id || Math.random().toString(36).slice(2, 12);
+let eventEnded = false;
+let teamStream,
+  teamStreamReady = false,
+  lastStationEventId = null,
+  shownWinnerId = '';
+const save = () => localStorage.setItem('dw', JSON.stringify(S)),
+  $ = s => document.querySelector(s),
+  esc = t => String(t || '').replace(/[&<>"]/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;'
+  } [c])),
+  vid = id => id ? `<div class="v"><iframe src="https://www.youtube.com/embed/${esc(id)}" allowfullscreen></iframe></div>` : '<p class="ph">Video coming soon. Paste its YouTube ID into CFG.videos.</p>';
+const ROLES = ['Timekeeper', 'Note Taker', 'Lead Detective', 'Clue Tracker'],
+  ROLE_DESCRIPTIONS = {
+    'Timekeeper': 'Keeps the team on schedule.',
+    'Note Taker': 'Records theories and important details.',
+    'Lead Detective': 'Reads clues aloud and guides discussion.',
+    'Clue Tracker': 'Keeps a list of the evidence.'
+  },
+  ORDER = ['home', 'how', 'case', 'kit', 'map', 'suspects', 'hints', 'solve', 'debrief'];
+const TITLES = {
+  home: 'Home',
+  how: 'How It Works',
+  case: 'The Case',
+  kit: 'Detective Kit',
+  map: 'Floor Plan',
+  suspects: 'Suspects',
+  s1: 'Station 1',
+  s2: 'Station 2',
+  s3: 'Station 3',
+  s4: 'Station 4',
+  hints: 'Hints',
+  solve: 'Solve It',
+  debrief: 'Debrief'
+};
+const MAP_POSITIONS = [
+  { x: '40%', y: '40%' },
+  { x: '69.5%', y: '34%' },
+  { x: '20.5%', y: '63.5%' },
+  { x: '21%', y: '53%' }
+];
+let teamSubmitted = false,
+  renderedPage = null,
+  loadingTimer = 0;
+const can = p => /^s\d$/.test(p) ? S.u >= +p[1] - 1 : p == 'solve' ? S.u >= 4 : p == 'debrief' || p == 'thankyou' ? !!S.done || teamSubmitted || eventEnded : 1;
+const showPageLoading = () => {
+  const loader = $('#page-loader');
+  loader.hidden = false;
+  clearTimeout(loadingTimer);
+  loadingTimer = setTimeout(() => {
+    loader.hidden = true;
+  }, 100);
+};
+
+const pages = {
+  home: () => `<h1>Dead Weight</h1><p><i>Who Killed the Wellness Director?</i></p>
+<div class="card"><p>Elliot Crane, Head of Corporate Wellness Strategy at HR Innovations Inc., has been found dead. You have about an hour to investigate, complete four wellbeing activities, and name the killer.</p>
+<p><b>You need:</b> one shared screen, a phone each if you like, and optional pen and paper.</p></div>
+<div class="card"><h2>Agree on roles before joining</h2><p>Choose roles together first. Each teammate joins from their own phone using the <b>same team name</b>, their own name, and their role. More than one person may choose the same role.</p><ul>${ROLES.map(role=>`<li><b>${role}:</b> ${ROLE_DESCRIPTIONS[role]}</li>`).join('')}</ul></div>
+<div class="card"><h2>Join your team</h2><label for="team">Team name (use the same spelling on every phone)</label><input id="team" value="${esc(S.n)}">
+<label for="player">Your name</label><input id="player" value="${esc(S.player)}">
+<label for="role">Your role</label><select id="role"><option value="">Choose a role</option>${ROLES.map(role=>`<option value="${esc(role)}" ${S.role===role?'selected':''}>${esc(role)}</option>`).join('')}</select>
+<button onclick="checkin()">Join and begin</button></div>`,
+  how: () => `<h1>How It Works</h1><div class="card"><ol><li>Agree on a team name and assign roles before anyone joins.</li><li>Each player opens this site on their phone and enters the same team name, their own name, and their chosen role.</li><li>Watch the case briefing and meet the suspects.</li><li>Use the Floor Plan to visit four stations <b>in order</b>. About 7 minutes each; use the timer in the top bar.</li><li>Finish the activity, enter the <b>station code</b> shown at the end of its video, and your clue unlocks for the whole team.</li><li>Discuss for 15 to 20 minutes, then submit your answer on Solve It.</li></ol>
+<p><b>Roles:</b> Timekeeper keeps time &middot; Note Taker records details &middot; Lead Detective reads aloud and leads &middot; Clue Tracker lists evidence. Roles can be shared by multiple players.</p>
+<p>Use the Detective Kit page for notes and your clue tracker. Stuck? Open Hints (three levels).</p></div>`,
+  case: () => `<h1>The Case</h1>${vid(CFG.videos.case)}<div class="card"><p>Early this morning, just before the workday began, the body of Elliot Crane, Head of Corporate Wellness Strategy, was discovered in the hallway outside his office on the third floor.</p><p>Next to his left hand: a tipped-over blueberry smoothie. He looked like he had just prepared it and was heading back into his office.</p><p>The smoothie was untouched beyond a few sips. The wellness posters on the wall were slightly torn, and his step tracker was blinking rapidly with no movement for 6 hours.</p></div>`,
+  kit: () => `<h1>Detective Kit</h1><div class="card"><h2>Team notes</h2><textarea id="notes" rows="8" oninput="S.notes=this.value;save()" placeholder="Timeline, alibis, motives, theories...">${esc(S.notes)}</textarea><p><small>Saved on this device only.</small></p></div>
+<div class="card"><h2>Clue tracker</h2>${S.u?CFG.stations.slice(0,S.u).map((s,i)=>`<details><summary>Clue ${i+1} (${s.room})</summary><div class="clue">${s.clue}</div></details>`).join(''):'<p>No clues yet. Unlock them at the stations.</p>'}</div>
+<div class="card"><h2>Location path</h2><ol>${CFG.stations.map((s,i)=>`<li>${S.u>i?'&#10003; ':''}${s.room}</li>`).join('')}<li>Solve It</li></ol></div>`,
+  map: () => `<h1>Floor Plan</h1>
+    <p>Choose a station on the map. Stations unlock in order as you complete each activity.</p>
+    <div class="floor-plan">
+      <img src="/assets/Dead%20Weight%20Office%20Blueprint.png" alt="HR Innovations Inc. office blueprint showing the third floor and first floor">
+      ${CFG.stations.map((station, index) => {
+        const page = 's' + (index + 1);
+        const unlocked = can(page);
+        const position = MAP_POSITIONS[index];
+        const lockedText = unlocked ? '' : ' (locked until the previous station is complete)';
+
+        return `<a href="#${page}" class="map-marker${unlocked ? '' : ' lock'}"
+          style="--x: ${position.x}; --y: ${position.y}"
+          aria-label="Station ${index + 1}: ${esc(station.room)}${lockedText}"
+          aria-disabled="${!unlocked}" tabindex="${unlocked ? '0' : '-1'}"
+          title="Station ${index + 1}: ${esc(station.room)}${lockedText}">
+          <span class="map-marker-number">${index + 1}</span>
+          <span class="map-marker-name">${esc(station.room)}</span>
+        </a>`;
+      }).join('')}
+      <a href="#case" class="map-marker crime-scene" style="--x: 28%; --y: 33%"
+        aria-label="Crime scene in the third-floor hallway" title="Crime scene">
+        <span class="map-marker-symbol">!</span>
+      </a>
+    </div>${S.u >= 4 ? '<p><a class="btn" href="#solve">All stations complete &mdash; go to Solve It</a></p>' : ''}`,
+  suspects: () => `<h1>Suspects</h1>${CFG.suspects.map(s=>`<div class="card"><h2>${esc(s[0])}</h2><p>${esc(s[1])}</p></div>`).join('')}`,
+  hints: () => `<h1>Hints</h1><p>Open one level at a time. Use as few as you can.</p>${CFG.hints.map((h,i)=>`<div class="card"><h2>Clue ${i+1}</h2>${h.map((t,j)=>`<details><summary>Hint ${j+1}</summary>${esc(t)}</details>`).join('')}</div>`).join('')}`,
+  solve: () => `<h1>Solve It</h1><div class="card"><p>One submission per team.</p><label>Who killed Elliot Crane?</label><select id="who">${CFG.suspects.map(s=>`<option>${esc(s[0])}</option>`).join('')}</select>
+<label>Motive and method (how did they do it, and get access?)</label><textarea id="motive" rows="4"></textarea>
+<p><b>Tick only the real evidence against the killer:</b></p>${EV.map(e=>`<label class="ck"><input type="checkbox" class="ev" value="${esc(e[0])}">${esc(e[0])}</label>`).join('')}<br><button onclick="submitAns()">Submit our case</button></div>`,
+  thankyou: () => `<section class="thank-you">
+    <h1>Thank you, ${esc(S.n || 'team')}!</h1>
+    <p>We hope you enjoyed solving the case together. Please take a moment to share your feedback.</p>
+    <a class="feedback-button" href="https://docs.google.com/forms/d/e/1FAIpQLSc48lNiVkgpcIjuFo_3XobjEeYuCH_ZV8p9K92TeA_IJ1fJDw/viewform" target="_blank" rel="noopener noreferrer">Share your feedback</a>
+    <p><a href="#debrief">Review the solution and debrief</a></p>
+  </section>`,
+  debrief: () => {
+    const d = S.done || {},
+      ok = d.who == CFG.killer;
+    const result = S.done
+      ? `<div class="card"><p>Your answer: <b>${esc(d.who)}</b> ${ok?'<span class="ok">Correct!</span>':'<span class="bad">Not quite.</span>'} Score: ${d.pts}/11.</p></div>`
+      : '<div class="card"><p>The facilitator has ended the game. Here is the case solution.</p></div>';
+    return `<h1>Debrief</h1>${result}${vid(CFG.videos.solve)}
+<div class="card"><h2>Solved: Morgan Lee</h2><p>Angry at being fired after the wellness app rollout failed, Morgan kept his badge, came back after hours, used Riley's computer to buy the poisonous ingredients, and put them in Elliot's blender.</p><p><b>Real evidence:</b> termination letter, fingerprint, Morgan's badge. <b>Red herrings:</b> sticky note, Riley's signature and computer.</p></div>
+<div class="card"><h2>Wrap up</h2><p>Everyone is different, and what one person likes, someone else may not. That's okay.</p><ul><li>How do you feel?</li><li>Which activities will you bring into your own life, and how?</li><li>How will you stay accountable?</li></ul><p>In one hour you practiced breathing, read labels, set goals and tried chair yoga. Thank you for playing! Questions: ${esc(CFG.support)}</p></div>`
+  }
+};
+CFG.stations.forEach((s, i) => pages['s' + (i + 1)] = () => {
+  const un = S.u > i;
+  return `<h1>Station ${i+1}: ${s.room}</h1><h2>${s.act}</h2><button class="alt" onclick="startT()">Start 7:00 timer</button>${vid(CFG.videos['s'+(i+1)])}<div class="card">${s.how}</div>` +
+    (un ? `<div class="clue">${s.clue}</div><p>Add it to your notes, then use the Floor Plan to choose your next location.</p><a class="btn" href="#map">Return to Floor Plan</a>` :
+      `<div class="card"><label>Enter the station code from the end of the video to unlock your clue</label><input id="code" autocomplete="off"><button onclick="tryCode(${i})">Unlock clue</button> <span id="msg" class="bad"></span></div>`)
+});
+
+function render() {
+  let p = location.hash.slice(1) || 'home';
+  if ((eventEnded || teamSubmitted) && location.hash.slice(1) !== 'debrief') {
+    p = 'thankyou';
+  } else if (!pages[p] || !can(p)) {
+    location.hash = can(p) && pages[p] ? p : 'home';
+    if (!can(p)) {
+      p = 'home'
+    }
+  }
+  if (p !== renderedPage) showPageLoading();
+  renderedPage = p;
+  $('#nav').hidden = eventEnded;
+  $('#nav').innerHTML = ORDER.map(k => `<a href="#${k}" class="${can(k)?'':'lock'} ${k==p?'on':''}">${TITLES[k]}</a>`).join('');
+  $('#app').innerHTML = pages[p]();
+  scrollTo(0, 0);
+  if (p == 'hints') document.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => d.open && report('hint', {
+    h: d.parentNode.querySelector('h2').textContent + ' ' + d.querySelector('summary').textContent
+  })));
+  report('ping')
+}
+
+function checkin() {
+  S.n = $('#team').value.trim();
+  if (!S.n) {
+    alert('Please enter a team name.');
+    return
+  }
+  S.player = $('#player').value.trim();
+  if (!S.player) {
+    alert('Please enter your name.');
+    return
+  }
+  S.role = $('#role').value;
+  if (!S.role) {
+    alert('Please choose a role.');
+    return
+  }
+  save();
+  connectEventStream();
+  report('checkin');
+  location.hash = 'case'
+}
+
+function tryCode(i) {
+  if ($('#code').value.trim().toLowerCase() == CFG.stations[i].code.toLowerCase()) {
+    S.u = Math.max(S.u, i + 1);
+    save();
+    stopT();
+    report('unlock', {
+      station: i + 1
+    });
+    render()
+  } else $('#msg').textContent = 'That code isn\'t right. Re-watch the end of the video.'
+}
+
+function submitAns() {
+  if (teamSubmitted || S.done) {
+    location.hash = 'thankyou';
+    return
+  }
+  const ev = [...document.querySelectorAll('.ev:checked')].map(x => x.value);
+  let pts = $('#who').value == CFG.killer ? 5 : 0;
+  EV.forEach(e => {
+    if (ev.includes(e[0]) == !!e[1]) pts++
+  });
+  S.done = {
+    who: $('#who').value,
+    pts,
+    motive: $('#motive').value,
+    team: S.n
+  };
+  save();
+  report('submit', {
+    who: S.done.who,
+    pts,
+    motive: S.done.motive,
+    ev
+  });
+  location.hash = 'thankyou'
+}
+let T = 0,
+  left = 0;
+
+function startT() {
+  stopT();
+  left = 420;
+  T = setInterval(() => {
+    left--;
+    $('#timer').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    if (left <= 0) {
+      stopT();
+      $('#timer').textContent = 'Time!'
+    }
+  }, 1000)
+}
+
+function stopT() {
+  clearInterval(T);
+  T = 0
+}
+
+function reset() {
+  if (confirm('Clear all progress on this device?')) {
+    localStorage.removeItem('dw');
+    location.hash = '';
+    location.reload()
+  }
+}
+
+function report(type, x) {
+  if (!S.n) return;
+  fetch('/api/event', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(Object.assign({
+      id: S.id,
+      type,
+      team: S.n,
+      player: S.player,
+      role: S.role,
+      page: location.hash.slice(1) || 'home'
+    }, x))
+  }).catch(() => {})
+}
+
+function help() {
+  report('help');
+  alert('Your facilitator has been notified.')
+}
+function connectEventStream() {
+  if (teamStream) teamStream.close();
+  teamStreamReady = false;
+  lastStationEventId = null;
+  const query = S.n ? '?team=' + encodeURIComponent(S.n) : '';
+  teamStream = new EventSource('/api/team-stream' + query);
+  teamStream.onmessage = event => {
+    const state = JSON.parse(event.data);
+    eventEnded = state.eventEnded;
+    if (state.team) {
+      S.u = Math.max(S.u, state.team.u || 0);
+      teamSubmitted = !!state.team.submitted;
+      if (state.team.submission) S.done = state.team.submission;
+      save();
+      if (teamSubmitted && location.hash.slice(1) !== 'thankyou' && location.hash.slice(1) !== 'debrief') {
+        location.hash = 'thankyou';
+      }
+    }
+    if (state.stationEvent) {
+      if (teamStreamReady && state.stationEvent.id !== lastStationEventId) {
+        DWEffects.confetti();
+      }
+      lastStationEventId = state.stationEvent.id;
+    }
+    teamStreamReady = true;
+    if (state.winner && state.winner.id !== shownWinnerId) {
+      shownWinnerId = state.winner.id;
+      DWEffects.celebrate(state.winner.team);
+    }
+    if (eventEnded && location.hash.slice(1) !== 'thankyou' && location.hash.slice(1) !== 'debrief') {
+      location.hash = 'thankyou';
+    }
+    render();
+  };
+}
+setInterval(() => report('ping'), 20000);
+addEventListener('hashchange', render);
+connectEventStream();
+render();
+  </script>
+ </body>
+</html>
+

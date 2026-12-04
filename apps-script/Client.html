@@ -1,0 +1,1004 @@
+<script>
+  (function() {
+    'use strict';
+    var config = window.DW_CONFIG;
+    var $ = function(selector, root) { return (root || document).querySelector(selector); };
+    var $$ = function(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); };
+    var esc = function(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function(char) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char];
+      });
+    };
+    var state = {
+      user: null, token: '', owner: null, sessions: [], selectedSession: '',
+      snapshot: null, storyId: '', story: null, teamToken: '', team: null,
+      teamStory: null, submission: null, poller: null, view: config.view
+    };
+    var tokenKey = 'dwWorkspaceAuth';
+    var teamTokenKey = 'dwTeam:' + config.joinToken;
+    var teamInfoKey = 'dwTeamInfo:' + config.joinToken;
+
+    function call(name) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      return new Promise(function(resolve, reject) {
+        var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(function(error) {
+          reject(new Error(error && error.message ? error.message : 'The Apps Script request failed.'));
+        });
+        runner[name].apply(runner, args);
+      });
+    }
+
+    function showMessage(message, isError) {
+      var panel = $('#message');
+      panel.hidden = !message;
+      panel.className = 'panel ' + (isError ? 'error' : 'notice');
+      panel.textContent = message || '';
+    }
+
+    function table(headers, rows) {
+      if (!rows.length) return '<p class="muted">No records yet.</p>';
+      return '<div class="table-wrap"><table><thead><tr>' +
+        headers.map(function(header) { return '<th>' + esc(header) + '</th>'; }).join('') +
+        '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+    }
+
+    function cell(value) { return '<td>' + esc(value) + '</td>'; }
+    function date(value) { return value ? new Date(value).toLocaleString() : '—'; }
+    function formatDuration(start, end) {
+      if (!start || !end) return '—';
+      return Math.max(0, Math.round((new Date(end) - new Date(start)) / 60000)) + ' min';
+    }
+    function setButtonBusy(button, busy, label) {
+      if (!button) return;
+      button.disabled = !!busy;
+      if (label) button.textContent = label;
+    }
+
+    function loadAuthToken() {
+      try {
+        var saved = JSON.parse(sessionStorage.getItem(tokenKey) || 'null');
+        if (saved && saved.token && new Date(saved.expiresAt).getTime() > Date.now()) {
+          state.token = saved.token;
+          state.user = saved.user;
+          return true;
+        }
+      } catch (error) {}
+      return false;
+    }
+
+    function saveAuth(result) {
+      state.token = result.token;
+      state.user = result.user;
+      sessionStorage.setItem(tokenKey, JSON.stringify({
+        token: result.token,
+        expiresAt: result.expiresAt,
+        user: result.user
+      }));
+    }
+
+    function initGoogleSignIn() {
+      var attempts = 0;
+      var wait = setInterval(function() {
+        attempts += 1;
+        if (window.google && google.accounts && google.accounts.id) {
+          clearInterval(wait);
+          if (!config.googleClientId) {
+            $('#signin-error').textContent = 'Owner setup is incomplete: configure GOOGLE_CLIENT_ID in Apps Script project properties.';
+            return;
+          }
+          google.accounts.id.initialize({
+            client_id: config.googleClientId,
+            callback: function(response) {
+              $('#signin-error').textContent = 'Verifying your Google account…';
+              call('loginWithGoogle', response.credential)
+                .then(function(result) {
+                  saveAuth(result);
+                  return routeAfterLogin();
+                })
+                .catch(function(error) { $('#signin-error').textContent = error.message; });
+            },
+            auto_select: false,
+            cancel_on_tap_outside: true
+          });
+          google.accounts.id.renderButton($('#google-button'), {
+            theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with'
+          });
+          return;
+        }
+        if (attempts > 100) {
+          clearInterval(wait);
+          $('#signin-error').textContent = 'Google sign-in did not load. Check your connection and reload.';
+        }
+      }, 100);
+    }
+
+    function showSignIn(view) {
+      state.view = view || state.view;
+      ['home-view', 'owner-view', 'facilitator-view', 'team-view'].forEach(function(id) {
+        var element = document.getElementById(id);
+        if (element) element.hidden = true;
+      });
+      $('#signin').hidden = false;
+      $('#signin-description').textContent = state.view === 'owner'
+        ? 'Sign in with the owner Google account configured for this activity.'
+        : 'Only Google accounts invited by the activity owner can access facilitator tools.';
+      initGoogleSignIn();
+    }
+
+    function routeAfterLogin() {
+      if (state.view === 'owner' && state.user.role !== 'owner') state.view = 'facilitator';
+      if (state.view === 'facilitator' && state.user.role !== 'customer' && state.user.role !== 'owner') {
+        throw new Error('This Google account is not permitted to use the facilitator portal.');
+      }
+      $('#signin').hidden = true;
+      return state.user.role === 'owner' && state.view === 'owner' ? renderOwner() : renderFacilitator();
+    }
+
+    async function signOut() {
+      try { await call('logout', state.token); } catch (error) {}
+      sessionStorage.removeItem(tokenKey);
+      state.token = '';
+      state.user = null;
+      if (state.poller) clearInterval(state.poller);
+      state.poller = null;
+      showSignIn(state.view);
+    }
+
+    function renderHome() {
+      $('#signin').hidden = true;
+      $('#home-view').hidden = false;
+      $('#brand-logo').src = assetUrl('/assets/Nerdy%20Nutrition%20Logo.jpg');
+      $('#landing-logo').src = assetUrl('/assets/Nerdy%20Nutrition%20Logo.jpg');
+      if (state.view === 'play' && config.joinToken) loadTeam();
+    }
+
+    function assetUrl(value) {
+      if (!value) return '';
+      if (/^https:\/\//i.test(value)) return value;
+      return config.assetBaseUrl.replace(/\/+$/, '') + value;
+    }
+
+    async function renderOwner() {
+      $('#owner-view').hidden = false;
+      $('#signin').hidden = true;
+      try {
+        state.owner = await call('ownerBootstrap', state.token);
+        renderCustomers();
+        renderStories();
+        renderOwnerSessions();
+        renderOwnerHistory();
+      } catch (error) {
+        showMessage(error.message, true);
+        if (/sign in|account is no longer active/i.test(error.message)) signOut();
+      }
+    }
+
+    function renderCustomers() {
+      var customers = state.owner.customers || [];
+      $('#customers').innerHTML = table(['Company', 'Facilitator Google account', 'Status', 'Data'], customers.map(function(item) {
+        return '<tr>' + cell(item.organizationName) + cell(item.email) +
+          cell(item.active ? 'Active' : 'Disabled') +
+          '<td><button class="danger" data-delete-customer="' + esc(item.organizationId) +
+          '">Delete account and data</button></td></tr>';
+      }));
+      var organizations = [];
+      customers.forEach(function(customer) {
+        if (!organizations.some(function(item) { return item.id === customer.organizationId; })) {
+          organizations.push({ id: customer.organizationId, name: customer.organizationName });
+        }
+      });
+      var orgSelect = $('#session-form [name="organizationId"]');
+      orgSelect.innerHTML = '<option value="">Choose a company</option>' + organizations.map(function(org) {
+        return '<option value="' + esc(org.id) + '">' + esc(org.name) + '</option>';
+      }).join('');
+      renderFacilitatorOptions();
+    }
+
+    function renderFacilitatorOptions() {
+      var orgId = $('#session-form [name="organizationId"]').value;
+      $('#session-form [name="facilitatorId"]').innerHTML = '<option value="">Choose a facilitator</option>' +
+        (state.owner.customers || []).filter(function(item) {
+          return item.organizationId === orgId && item.active;
+        }).map(function(item) {
+          return '<option value="' + esc(item.id) + '">' + esc(item.email) + '</option>';
+        }).join('');
+    }
+
+    function renderStories() {
+      var stories = state.owner.stories || [];
+      $('#story-list').innerHTML = table(['Story', 'Status', 'Published version', 'Actions'], stories.map(function(item) {
+        var title = item.draft.identity && item.draft.identity.title || item.slug;
+        return '<tr>' + cell(title) + cell(item.status) + cell(item.currentVersion || 'Draft') +
+          '<td class="actions"><button class="secondary" data-edit-story="' + esc(item.id) + '">Edit draft</button>' +
+          (item.status === 'archived' ? '' :
+            '<button data-publish-story="' + esc(item.id) + '">Publish</button>' +
+            '<button class="danger" data-archive-story="' + esc(item.id) + '">Archive</button>') +
+          '</td></tr>';
+      }));
+      var select = $('#session-form [name="storyId"]');
+      select.innerHTML = '<option value="">Choose a published story</option>' + stories
+        .filter(function(story) { return story.status === 'published' && story.currentVersion > 0; })
+        .map(function(story) {
+          return '<option value="' + esc(story.id) + '">' + esc(story.draft.identity.title) +
+            ' · v' + esc(story.currentVersion) + '</option>';
+        }).join('');
+    }
+
+    function renderOwnerSessions() {
+      $('#session-list').innerHTML = table(['Booking', 'Company', 'Story version', 'Status', 'Scheduled', 'Data'],
+        (state.owner.sessions || []).map(function(session) {
+          return '<tr>' + cell(session.companyName) + cell(session.organizationName) +
+            cell(session.storySlug + ' · v' + session.storyVersion) + cell(session.status) +
+            cell(date(session.scheduledStart) + ' – ' + date(session.scheduledEnd)) +
+            '<td><button class="danger" data-delete-session="' + esc(session.id) + '">Delete results</button></td></tr>';
+        }));
+    }
+
+    function renderOwnerHistory() {
+      $('#owner-history').innerHTML = renderHistoryTable(state.owner.history || []);
+    }
+
+    function renderHistoryTable(history) {
+      return table(['Company', 'Plays', 'Completed', 'Incomplete', 'Session duration'], history.map(function(row) {
+        return '<tr>' + cell(row.organizationName) + cell(row.plays) + cell(row.completed) +
+          cell(row.incomplete) + cell(formatDuration(row.startedAt, row.endedAt)) + '</tr>';
+      }));
+    }
+
+    function blankStory() {
+      return {
+        schemaVersion: 1,
+        identity: {
+          title: 'New mystery', subtitle: 'A team mystery activity',
+          description: 'Introduce the story.', logo: '/assets/Nerdy%20Nutrition%20Logo.jpg', mapImage: ''
+        },
+        roles: ['Timekeeper', 'Note Taker', 'Lead Detective', 'Clue Tracker'],
+        feedbackUrl: '', supportEmail: '',
+        briefing: { videoId: '', description: 'Set the scene.', details: 'Add the case details.' },
+        suspects: [{ name: 'Suspect One', description: 'Describe this suspect.' },
+          { name: 'Suspect Two', description: 'Describe this suspect.' }],
+        stations: [{ id: 'station-1', room: 'Station 1', activity: 'Activity',
+          instructions: 'Describe the activity.', unlockCode: 'CODE1', clue: 'Add the clue.',
+          videoId: '', mapPosition: { x: 50, y: 50 }, hints: ['First hint'] }],
+        answer: { killer: 'Suspect One', evidence: [{ label: 'Evidence item', isReal: true }],
+          motivePrompt: 'Explain the motive and method.' },
+        debrief: { videoId: '', solution: 'Explain the solution.', realEvidence: 'List the real evidence.',
+          redHerrings: 'List the red herrings.', wrapUp: 'Add the closing discussion.' }
+      };
+    }
+
+    function storyFormValues(story) {
+      var values = {
+        title: story.identity.title, subtitle: story.identity.subtitle, description: story.identity.description,
+        logo: story.identity.logo || '', mapImage: story.identity.mapImage || '',
+        roles: story.roles.join('\n'), briefingVideo: story.briefing.videoId || '',
+        briefingDescription: story.briefing.description, briefingDetails: story.briefing.details,
+        suspects: story.suspects.map(function(item) { return item.name + ' | ' + item.description; }).join('\n'),
+        killer: story.answer.killer, motivePrompt: story.answer.motivePrompt,
+        evidence: story.answer.evidence.map(function(item) {
+          return item.label + ' | ' + (item.isReal ? 'real' : 'red-herring');
+        }).join('\n'),
+        debriefVideo: story.debrief.videoId || '', solution: story.debrief.solution,
+        realEvidence: story.debrief.realEvidence, redHerrings: story.debrief.redHerrings,
+        wrapUp: story.debrief.wrapUp, feedbackUrl: story.feedbackUrl || '',
+        supportEmail: story.supportEmail || ''
+      };
+      Object.keys(values).forEach(function(name) {
+        $('#story-form [name="' + name + '"]').value = values[name];
+      });
+      renderStationEditor(story.stations);
+    }
+
+    function stationHtml(station, index) {
+      var position = station.mapPosition || { x: 50, y: 50 };
+      return '<section class="station-block" data-station-id="' + esc(station.id || ('station-' + index)) + '">' +
+        '<div class="section-head"><h3>Station ' + (index + 1) + '</h3><div class="actions">' +
+        '<button type="button" class="secondary" data-move="up">Move up</button>' +
+        '<button type="button" class="secondary" data-move="down">Move down</button>' +
+        '<button type="button" class="danger" data-remove-station>Remove</button></div></div><div class="grid">' +
+        stationField('room', 'Location', station.room) + stationField('activity', 'Activity', station.activity) +
+        stationField('unlockCode', 'Unlock code', station.unlockCode) + stationField('videoId', 'YouTube video ID', station.videoId || '') +
+        stationArea('instructions', 'Instructions', station.instructions) + stationArea('clue', 'Unlocked clue', station.clue) +
+        stationArea('hints', 'Hints (one per line)', (station.hints || []).join('\n')) +
+        '<label>Map X (0-100)<input data-field="x" type="number" min="0" max="100" step="0.1" value="' + Number(position.x) + '"></label>' +
+        '<label>Map Y (0-100)<input data-field="y" type="number" min="0" max="100" step="0.1" value="' + Number(position.y) + '"></label></div></section>';
+    }
+    function stationField(name, label, value) {
+      return '<label>' + label + '<input data-field="' + name + '" value="' + esc(value) + '" required></label>';
+    }
+    function stationArea(name, label, value) {
+      return '<label>' + label + '<textarea data-field="' + name + '" rows="4" required>' + esc(value) + '</textarea></label>';
+    }
+    function renderStationEditor(stations) {
+      $('#station-editor').innerHTML = stations.map(function(station, index) {
+        return stationHtml(station, index + 1);
+      }).join('');
+    }
+
+    function readStoryForm() {
+      var form = $('#story-form');
+      var value = function(name) { return form.elements.namedItem(name).value.trim(); };
+      var lines = function(name) {
+        return value(name).split(/\r?\n/).map(function(line) { return line.trim(); }).filter(Boolean);
+      };
+      var suspects = lines('suspects').map(function(line) {
+        var split = line.indexOf('|');
+        return { name: (split < 0 ? line : line.slice(0, split)).trim(),
+          description: split < 0 ? '' : line.slice(split + 1).trim() };
+      });
+      var evidence = lines('evidence').map(function(line) {
+        var split = line.lastIndexOf('|');
+        if (split < 0) throw new Error('Evidence rows must end in "| real" or "| red-herring".');
+        var classification = line.slice(split + 1).trim().toLowerCase();
+        if (classification !== 'real' && classification !== 'red-herring') {
+          throw new Error('Evidence rows must end in "| real" or "| red-herring".');
+        }
+        return { label: line.slice(0, split).trim(), isReal: classification === 'real' };
+      });
+      var stations = $$('.station-block', $('#station-editor')).map(function(block, index) {
+        var field = function(name) { return block.querySelector('[data-field="' + name + '"]').value.trim(); };
+        return {
+          id: block.dataset.stationId || 'station-' + (index + 1),
+          room: field('room'), activity: field('activity'), instructions: field('instructions'),
+          unlockCode: field('unlockCode'), clue: field('clue'), videoId: field('videoId'),
+          mapPosition: { x: Number(field('x')), y: Number(field('y')) },
+          hints: field('hints').split(/\r?\n/).map(function(item) { return item.trim(); }).filter(Boolean)
+        };
+      });
+      return {
+        schemaVersion: 1,
+        identity: { title: value('title'), subtitle: value('subtitle'), description: value('description'),
+          logo: value('logo'), mapImage: value('mapImage') },
+        roles: lines('roles'), feedbackUrl: value('feedbackUrl'), supportEmail: value('supportEmail'),
+        briefing: { videoId: value('briefingVideo'), description: value('briefingDescription'),
+          details: value('briefingDetails') },
+        suspects: suspects, stations: stations,
+        answer: { killer: value('killer'), evidence: evidence, motivePrompt: value('motivePrompt') },
+        debrief: { videoId: value('debriefVideo'), solution: value('solution'),
+          realEvidence: value('realEvidence'), redHerrings: value('redHerrings'), wrapUp: value('wrapUp') }
+      };
+    }
+
+    function openStoryEditor(storyRow) {
+      state.storyId = storyRow ? storyRow.id : '';
+      state.story = storyRow ? storyRow.draft : blankStory();
+      storyFormValues(state.story);
+      $('#story-editor-heading').textContent = state.storyId ? 'Edit ' + state.story.identity.title : 'Create story draft';
+      $('#story-message').textContent = '';
+      $('#story-preview').hidden = true;
+      $('#story-editor').hidden = false;
+      $('#story-editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function storyPreviewText(story) {
+      return [story.identity.title + ' — ' + story.identity.subtitle, story.identity.description, '',
+        'BRIEFING', story.briefing.description, story.briefing.details, '',
+        'SUSPECTS', ...story.suspects.map(function(item) { return item.name + ': ' + item.description; }),
+        '', 'STATIONS', ...story.stations.map(function(item, index) {
+          return (index + 1) + '. ' + item.room + ' — ' + item.activity + '\n' + item.instructions + '\nClue: ' + item.clue;
+        }), '', 'SOLUTION', story.debrief.solution].join('\n');
+    }
+
+    async function saveStory() {
+      var button = $('#save-story');
+      setButtonBusy(button, true, 'Saving…');
+      try {
+        state.story = readStoryForm();
+        var result = await call('ownerSaveStory', state.token, { storyId: state.storyId, story: state.story });
+        state.storyId = result.id;
+        $('#story-message').textContent = 'Draft saved.';
+        await renderOwner();
+        $('#story-editor').hidden = false;
+      } catch (error) { $('#story-message').textContent = error.message; }
+      finally { setButtonBusy(button, false, 'Save draft'); }
+    }
+
+    async function publishStory(storyId) {
+      var item = state.owner.stories.find(function(story) { return story.id === storyId; });
+      if (!item || !confirm('Publish a new immutable version of "' + item.draft.identity.title + '"?')) return;
+      try {
+        var result = await call('ownerPublishStory', state.token, storyId);
+        alert('Published story version ' + result.version + '. Existing sessions stay on their original version.');
+        await renderOwner();
+      } catch (error) { alert(error.message); }
+    }
+
+    async function archiveStory(storyId) {
+      var item = state.owner.stories.find(function(story) { return story.id === storyId; });
+      if (!item || !confirm('Archive "' + item.draft.identity.title +
+        '"? Active team play stops immediately; authorized history remains read-only.')) return;
+      try { await call('ownerArchiveStory', state.token, storyId); await renderOwner(); }
+      catch (error) { alert(error.message); }
+    }
+
+    async function inviteCustomer(event) {
+      event.preventDefault();
+      var form = new FormData(event.currentTarget);
+      $('#invite-result').textContent = 'Adding facilitator…';
+      try {
+        var result = await call('ownerInviteFacilitator', state.token, {
+          organizationName: form.get('organizationName'), email: form.get('email')
+        });
+        $('#invite-result').innerHTML = '<p class="success">Added <b>' + esc(result.email) + '</b> for ' +
+          esc(result.organizationName) + '. Share the facilitator portal link; they sign in using this Google account.</p>';
+        event.currentTarget.reset();
+        await renderOwner();
+      } catch (error) { $('#invite-result').innerHTML = '<p class="error">' + esc(error.message) + '</p>'; }
+    }
+
+    async function createSession(event) {
+      event.preventDefault();
+      var form = new FormData(event.currentTarget);
+      var toIso = function(value) { return value ? new Date(value).toISOString() : ''; };
+      $('#session-result').textContent = 'Creating session…';
+      try {
+        var result = await call('ownerCreateSession', state.token, {
+          organizationId: form.get('organizationId'), facilitatorId: form.get('facilitatorId'),
+          storyId: form.get('storyId'), companyName: form.get('companyName'),
+          accessCode: form.get('accessCode'), scheduledStart: toIso(form.get('scheduledStart')),
+          scheduledEnd: toIso(form.get('scheduledEnd'))
+        });
+        $('#session-result').innerHTML = '<div class="success"><b>Session created.</b><p>Team link: <a href="' +
+          esc(result.joinUrl) + '">' + esc(result.joinUrl) + '</a></p><p>Access code: <code>' +
+          esc(result.accessCode) + '</code>. Share the link and code separately.</p></div>';
+        event.currentTarget.reset();
+        await renderOwner();
+      } catch (error) { $('#session-result').innerHTML = '<p class="error">' + esc(error.message) + '</p>'; }
+    }
+
+    async function deleteCustomer(organizationId) {
+      var org = (state.owner.customers || []).find(function(item) { return item.organizationId === organizationId; });
+      if (!org || !confirm('Delete ' + org.organizationName + ', its facilitator account, all sessions, and all results? This cannot be undone.')) return;
+      try { await call('ownerDeleteCustomer', state.token, organizationId); await renderOwner(); }
+      catch (error) { alert(error.message); }
+    }
+
+    async function deleteSession(sessionId) {
+      if (!confirm('Permanently delete this session and its team history? This cannot be undone.')) return;
+      try { await call('ownerDeleteSession', state.token, sessionId); await renderOwner(); }
+      catch (error) { alert(error.message); }
+    }
+
+    async function importLegacy() {
+      var text = $('#legacy-json').value.trim();
+      if (!text || !confirm('Import this old event into a closed historical session? The import cannot be repeated.')) return;
+      $('#legacy-result').textContent = 'Importing…';
+      try {
+        var result = await call('ownerImportLegacyData', state.token, text);
+        $('#legacy-result').textContent = 'Imported ' + result.importedTeams + ' teams as closed history.';
+        await renderOwner();
+      } catch (error) { $('#legacy-result').textContent = error.message; }
+    }
+
+    async function renderFacilitator() {
+      $('#facilitator-view').hidden = false;
+      $('#signin').hidden = true;
+      try {
+        state.sessions = await call('facilitatorSessions', state.token);
+        $('#session-select').innerHTML = '<option value="">Choose a session</option>' + state.sessions.map(function(session) {
+          return '<option value="' + esc(session.id) + '">' + esc(session.companyName + ' · ' +
+            session.storySlug + ' · ' + session.status) + '</option>';
+        }).join('');
+        var requested = new URLSearchParams(location.search).get('session');
+        if (requested && state.sessions.some(function(item) { return item.id === requested; })) {
+          $('#session-select').value = requested;
+          await selectSession(requested);
+        }
+        var history = await call('facilitatorHistory', state.token);
+        $('#customer-history').innerHTML = renderHistoryTable(history);
+      } catch (error) { showMessage(error.message, true); }
+    }
+
+    async function selectSession(sessionId) {
+      state.selectedSession = sessionId;
+      $('#facilitator-dashboard').hidden = !sessionId;
+      if (state.poller) clearInterval(state.poller);
+      state.poller = null;
+      if (!sessionId) return;
+      await pollSession();
+      state.poller = setInterval(pollSession, 15000);
+    }
+
+    async function pollSession() {
+      if (!state.selectedSession) return;
+      try {
+        state.snapshot = await call('facilitatorSnapshot', state.token, state.selectedSession);
+        renderFacilitatorSnapshot();
+        $('#facilitator-status').textContent = 'Live · updated ' + new Date().toLocaleTimeString();
+      } catch (error) {
+        $('#facilitator-status').textContent = error.message;
+      }
+    }
+
+    function renderFacilitatorSnapshot() {
+      var snapshot = state.snapshot;
+      if (!snapshot) return;
+      var session = snapshot.session;
+      var teams = snapshot.teams || [];
+      var completed = teams.filter(function(team) { return !!team.submittedAt; });
+      var online = teams.filter(function(team) { return Date.now() - new Date(team.lastSeenAt).getTime() < 45000; });
+      var readonly = session.status === 'ended' || session.storyStatus === 'archived';
+      $('#session-summary').innerHTML = '<p><b>' + esc(session.companyName) + '</b> · ' +
+        esc(session.storySlug) + ' v' + esc(session.storyVersion) + ' · ' +
+        esc(session.status) + (readonly ? ' · read-only history' : '') + '</p>';
+      $('#metrics').innerHTML = [
+        ['Teams', teams.length], ['Online', online.length], ['Submitted', completed.length],
+        ['Hints opened', teams.reduce(function(total, team) { return total + team.hints.length; }, 0)]
+      ].map(function(item) {
+        return '<div class="metric">' + esc(item[0]) + '<strong>' + esc(item[1]) + '</strong></div>';
+      }).join('');
+      $('#help-list').innerHTML = teams.filter(function(team) { return team.helpAt; }).map(function(team) {
+        return '<div class="warning">Help requested by <b>' + esc(team.name) + '</b> · ' + esc(date(team.helpAt)) +
+          (readonly ? '' : ' <button class="secondary" data-clear-help="' + esc(team.id) + '">Dismiss</button>') +
+          '</div>';
+      }).join('');
+      $('#team-list').innerHTML = table(['Team', 'Players and roles', 'Progress', 'Current page', 'Status', 'Hints'],
+        teams.map(function(team) {
+          var isOnline = Date.now() - new Date(team.lastSeenAt).getTime() < 45000;
+          return '<tr>' + cell(team.name) +
+            '<td>' + team.members.map(function(member) { return esc(member.name + ' · ' + member.role); }).join('<br>') + '</td>' +
+            cell(team.progress + ' / ' + snapshot.definition.stations.length) +
+            cell(team.submittedAt ? 'Finished' : team.page) +
+            '<td class="' + (isOnline ? 'online' : '') + '">' + (isOnline ? 'Online' : 'Offline') + '</td>' +
+            cell(team.hints.length) + '</tr>';
+        }));
+      $('#submission-list').innerHTML = completed.length ? completed.map(function(team) {
+        var submission = team.submission || {};
+        var evidence = (submission.evidence || []).map(function(label) {
+          var item = snapshot.definition.answer.evidence.find(function(entry) { return entry.label === label; });
+          return '<span class="' + (item && item.isReal ? 'online' : 'error') + '">' + esc(label) + '</span>';
+        }).join(', ') || 'None selected';
+        return '<article class="panel"><h3>' + esc(team.name) + ' · ' + esc(submission.score) + '/' +
+          (5 + snapshot.definition.answer.evidence.length) + '</h3><p>Accused: ' + esc(submission.accused) +
+          ' · ' + (submission.correct ? 'Correct' : 'Incorrect') + '</p><p>Evidence: ' + evidence +
+          '</p><p>Motive: ' + esc(submission.motive || '(blank)') + '</p></article>';
+      }).join('') : '<p class="muted">No submissions yet.</p>';
+      $('#end-session').hidden = readonly;
+      if (readonly) $('#end-result').textContent = 'Session ended. Results remain available in history.';
+    }
+
+    async function endSession() {
+      if (!state.selectedSession || !confirm('End this session and show the thank-you screen to every team?')) return;
+      try {
+        await call('facilitatorEndSession', state.token, state.selectedSession);
+        $('#end-result').textContent = 'Session ended. Teams will see the thank-you screen on their next update.';
+        await pollSession();
+      } catch (error) { $('#end-result').textContent = error.message; }
+    }
+
+    async function clearHelp(teamId) {
+      try { await call('facilitatorClearHelp', state.token, state.selectedSession, teamId); await pollSession(); }
+      catch (error) { $('#facilitator-status').textContent = error.message; }
+    }
+
+    function assetUrl(value) {
+      if (!value) return '';
+      if (/^https:\/\//i.test(value)) return value;
+      return config.assetBaseUrl.replace(/\/+$/, '') + value;
+    }
+
+    function youtube(videoId) {
+      return videoId ? '<div class="youtube"><iframe src="https://www.youtube-nocookie.com/embed/' +
+        encodeURIComponent(videoId) + '" title="Activity video" allowfullscreen loading="lazy"></iframe></div>' : '';
+    }
+
+    function teamPages() {
+      return ['home', 'case', 'suspects', 'map', 'hints'].concat(state.teamStory.stations.map(function(_, index) {
+        return 's' + (index + 1);
+      })).concat(['solve', 'debrief']);
+    }
+
+    function canVisit(page) {
+      if (page === 'solve') return state.team.progress >= state.teamStory.stations.length;
+      if (page === 'debrief') return !!state.submission || state.teamEnded;
+      var match = /^s(\d+)$/.exec(page);
+      if (match) return Number(match[1]) <= state.team.progress + 1;
+      return true;
+    }
+
+    function titleFor(page) {
+      var match = /^s(\d+)$/.exec(page);
+      if (match) return state.teamStory.stations[Number(match[1]) - 1].room;
+      return ({ home: 'Home', case: 'The Case', suspects: 'Suspects', map: 'Floor Plan',
+        hints: 'Hints', solve: 'Solve It', debrief: 'Debrief' })[page] || page;
+    }
+
+    function renderTeamNavigation(page) {
+      var nav = $('#team-navigation');
+      nav.hidden = state.teamEnded || !!state.submission;
+      nav.innerHTML = teamPages().filter(function(item) { return item !== 'debrief' || canVisit(item); })
+        .map(function(item) {
+          return canVisit(item) ? '<a href="#' + esc(item) + '" class="' + (item === page ? 'active' : '') +
+            '">' + esc(titleFor(item)) + '</a>' : '';
+        }).join('');
+    }
+
+    function renderTeam() {
+      var story = state.teamStory;
+      if (!story || !state.team) return;
+      var page = location.hash.slice(1) || 'home';
+      if ((state.teamEnded || state.submission) && page !== 'debrief') page = 'thankyou';
+      if (!canVisit(page)) { page = 'home'; location.hash = '#home'; }
+      renderTeamNavigation(page);
+      var output = '';
+      var stationMatch = /^s(\d+)$/.exec(page);
+      if (page === 'home') {
+        output = '<h1>' + esc(story.identity.title) + '</h1><p><i>' + esc(story.identity.subtitle) + '</i></p>' +
+          '<section class="card"><p>' + esc(story.identity.description) + '</p><p><b>Team:</b> ' +
+          esc(state.team.name) + ' · <b>Player:</b> ' + esc(state.team.playerName) +
+          ' · <b>Role:</b> ' + esc(state.team.role) + '</p></section>';
+      } else if (page === 'case') {
+        output = '<h1>The Case</h1>' + youtube(story.briefing.videoId) +
+          '<section class="card"><p>' + esc(story.briefing.description) + '</p><pre>' +
+          esc(story.briefing.details) + '</pre></section>';
+      } else if (page === 'suspects') {
+        output = '<h1>Suspects</h1>' + story.suspects.map(function(item) {
+          return '<section class="card"><h2>' + esc(item.name) + '</h2><p>' + esc(item.description) + '</p></section>';
+        }).join('');
+      } else if (page === 'map') output = renderFloorPlan();
+      else if (page === 'hints') output = renderHints();
+      else if (page === 'solve') output = renderAnswerForm();
+      else if (page === 'debrief') output = renderDebrief();
+      else if (page === 'thankyou') output = renderThankYou();
+      else if (stationMatch) output = renderStation(Number(stationMatch[1]) - 1);
+      else output = '<h1>Dead Weight</h1>';
+      $('#team-content').innerHTML = output;
+      $('#team-content').className = 'play-content';
+      $('#team-footer').hidden = state.teamEnded || !!state.submission;
+      bindTeamActions();
+      if (!state.teamEnded && !state.submission) sendTeamEvent({ type: 'page', page: page });
+    }
+
+    function renderFloorPlan() {
+      var image = assetUrl(state.teamStory.identity.mapImage);
+      if (!image) return '<h1>Stations</h1><ol>' + state.teamStory.stations.map(function(station, index) {
+        return '<li>' + (index < state.team.progress ? '✓ ' : '') +
+          (index <= state.team.progress ? '<a href="#s' + (index + 1) + '">' : '') + esc(station.room) +
+          (index <= state.team.progress ? '</a>' : ' (locked)') + '</li>';
+      }).join('') + '</ol>';
+      return '<h1>Floor Plan</h1><div class="floor-plan"><img src="' + esc(image) +
+        '" alt="Office floor plan">' + state.teamStory.stations.map(function(station, index) {
+          var point = station.mapPosition || { x: 50, y: 50 };
+          var enabled = index <= state.team.progress;
+          return '<a class="map-marker ' + (enabled ? '' : 'locked') + '" href="' +
+            (enabled ? '#s' + (index + 1) : '#map') + '" style="left:' + Number(point.x) + '%;top:' +
+            Number(point.y) + '%">' + (index + 1) + '. ' + esc(station.room) + '</a>';
+        }).join('') + '</div>';
+    }
+
+    function renderHints() {
+      return '<h1>Hints</h1><p>Open hints in order if your team needs a nudge.</p>' +
+        state.teamStory.stations.map(function(station, stationIndex) {
+          return '<section class="card"><h2>' + esc(station.room) + '</h2>' +
+            (station.hints || []).map(function(hint, hintIndex) {
+              return '<details class="hint" data-hint-station="' + (stationIndex + 1) +
+                '" data-hint-index="' + hintIndex + '"><summary>Hint ' + (hintIndex + 1) +
+                '</summary><p>' + esc(hint) + '</p></details>';
+            }).join('') + '</section>';
+        }).join('');
+    }
+
+    function renderStation(index) {
+      var station = state.teamStory.stations[index];
+      var unlocked = state.team.progress >= index + 1;
+      return '<h1>Station ' + (index + 1) + ': ' + esc(station.room) + '</h1><h2>' +
+        esc(station.activity) + '</h2><button class="secondary" id="start-timer">Start 7:00 timer</button>' +
+        '<span id="timer-display" class="metric"></span>' + youtube(station.videoId) +
+        '<section class="card"><pre>' + esc(station.instructions) + '</pre></section>' +
+        (unlocked ? '<section class="card"><h2>Unlocked clue</h2><pre>' + esc(station.clue || '') +
+          '</pre></section><a class="button" href="#map">Back to floor plan</a>' :
+          '<form id="unlock-form" class="card"><label>Station code<input name="code" required autocomplete="off"></label>' +
+          '<button>Unlock clue</button><p id="unlock-error" class="error" role="alert"></p></form>');
+    }
+
+    function renderAnswerForm() {
+      return '<h1>Solve It</h1><section class="card"><form id="answer-form"><p>' +
+        esc(state.teamStory.answer.motivePrompt) + '</p><label>Who is responsible?<select name="accused" required>' +
+        state.teamStory.suspects.map(function(item) { return '<option>' + esc(item.name) + '</option>'; }).join('') +
+        '</select></label><label>Reasoning<textarea name="motive" rows="5"></textarea></label>' +
+        '<p><b>Evidence supporting your answer:</b></p>' + state.teamStory.answer.evidence.map(function(item) {
+          return '<label><input type="checkbox" name="evidence" value="' + esc(item.label) +
+            '" style="width:auto">' + esc(item.label) + '</label>';
+        }).join('') + '<button>Submit team answer</button><p id="answer-error" class="error" role="alert"></p></form></section>';
+    }
+
+    function renderThankYou() {
+      var score = state.submission ? '<p>Score: <b>' + esc(state.submission.score) + '/' +
+        (5 + state.teamStory.answer.evidence.length) + '</b> · ' +
+        (state.submission.correct ? 'Correct!' : 'Not quite.') + '</p>' : '';
+      return '<section class="card landing"><h1>Thank you, ' + esc(state.team.name) +
+        '!</h1><p>Your team has finished the mystery. We hope you enjoyed playing together.</p>' + score +
+        (state.teamStory.feedbackUrl ? '<a class="feedback-button" href="' + esc(state.teamStory.feedbackUrl) +
+          '" target="_blank" rel="noopener noreferrer">Share your feedback</a>' : '') +
+        (canVisit('debrief') ? '<p><a href="#debrief">Review the solution and debrief</a></p>' : '') + '</section>';
+    }
+
+    function renderDebrief() {
+      if (!canVisit('debrief')) return renderThankYou();
+      var debrief = state.teamStory.debrief || {};
+      return '<h1>Debrief</h1>' + youtube(debrief.videoId) +
+        '<section class="card"><h2>Solution</h2><pre>' + esc(debrief.solution) + '</pre><p><b>Real evidence:</b> ' +
+        esc(debrief.realEvidence) + '</p><p><b>Red herrings:</b> ' + esc(debrief.redHerrings) +
+        '</p></section><section class="card"><h2>Wrap-up</h2><pre>' + esc(debrief.wrapUp) + '</pre></section>';
+    }
+
+    function bindTeamActions() {
+      var unlock = $('#unlock-form');
+      if (unlock) unlock.addEventListener('submit', unlockStation);
+      var answer = $('#answer-form');
+      if (answer) answer.addEventListener('submit', submitAnswer);
+      var timer = $('#start-timer');
+      if (timer) timer.addEventListener('click', startTimer);
+      $$('.hint[data-hint-index]').forEach(function(details) {
+        details.addEventListener('toggle', function() {
+          if (details.open) sendTeamEvent({
+            type: 'hint',
+            station: Number(details.dataset.hintStation),
+            hintIndex: Number(details.dataset.hintIndex)
+          }).catch(function(error) { showMessage(error.message, true); });
+        });
+      });
+    }
+
+    var timerHandle;
+    function startTimer() {
+      clearInterval(timerHandle);
+      var seconds = 420;
+      var output = $('#timer-display');
+      var update = function() {
+        output.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+        if (seconds <= 0) { clearInterval(timerHandle); output.textContent = 'Time!'; }
+        else seconds -= 1;
+      };
+      update();
+      timerHandle = setInterval(update, 1000);
+    }
+
+    async function unlockStation(event) {
+      event.preventDefault();
+      var form = new FormData(event.currentTarget);
+      $('#unlock-error').textContent = '';
+      try {
+        await sendTeamEvent({ type: 'unlock', station: Number(location.hash.slice(2)), code: form.get('code') });
+        await refreshTeam();
+      } catch (error) { $('#unlock-error').textContent = error.message; }
+    }
+
+    async function submitAnswer(event) {
+      event.preventDefault();
+      var form = new FormData(event.currentTarget);
+      $('#answer-error').textContent = '';
+      try {
+        await sendTeamEvent({
+          type: 'submit', accused: form.get('accused'), motive: form.get('motive'),
+          evidence: form.getAll('evidence')
+        });
+        await refreshTeam();
+      } catch (error) { $('#answer-error').textContent = error.message; }
+    }
+
+    async function callHelp() {
+      $('#help-result').textContent = 'Notifying facilitator…';
+      try {
+        await sendTeamEvent({ type: 'help' });
+        $('#help-result').textContent = 'Your facilitator has been notified.';
+      } catch (error) { $('#help-result').textContent = error.message; }
+    }
+
+    async function sendTeamEvent(payload) {
+      return call('teamEvent', state.teamToken, config.joinToken, payload);
+    }
+
+    function saveTeam(result) {
+      state.teamToken = result.token;
+      state.team = result.team;
+      state.teamStory = result.story;
+      state.submission = null;
+      sessionStorage.setItem(teamTokenKey, result.token);
+      sessionStorage.setItem(teamInfoKey, JSON.stringify({
+        team: result.team, story: result.story, submission: null, eventEnded: false
+      }));
+    }
+
+    function applyTeamState(result) {
+      state.team = Object.assign({}, state.team || {}, result.team || {});
+      state.teamStory = result.story;
+      state.submission = result.submission;
+      state.teamEnded = result.eventEnded;
+      sessionStorage.setItem(teamInfoKey, JSON.stringify({
+        team: state.team, story: state.teamStory,
+        submission: state.submission, eventEnded: state.teamEnded
+      }));
+      $('#story-title').textContent = state.teamStory.identity.title;
+      $('#story-subtitle').textContent = state.teamStory.identity.subtitle;
+      $('#story-logo').src = assetUrl(state.teamStory.identity.logo);
+      $('#team-play').hidden = false;
+      $('#join-view').hidden = true;
+      renderTeam();
+    }
+
+    async function refreshTeam() {
+      var result = await call('teamSnapshot', state.teamToken, config.joinToken);
+      applyTeamState(result);
+    }
+
+    async function pollTeam() {
+      if (!state.teamToken || state.teamEnded || state.submission) return;
+      try {
+        await refreshTeam();
+      } catch (error) {
+        showMessage(error.message, true);
+        if (/archived|ended/i.test(error.message)) {
+          state.teamEnded = true;
+          $('#team-footer').hidden = true;
+        }
+      }
+    }
+
+    async function joinTeam(event) {
+      event.preventDefault();
+      var form = new FormData(event.currentTarget);
+      $('#join-error').textContent = 'Joining…';
+      try {
+        var result = await call('teamJoin', config.joinToken, form.get('accessCode'),
+          form.get('teamName'), form.get('playerName'), form.get('role'));
+        result.team.playerName = form.get('playerName');
+        result.team.role = form.get('role');
+        saveTeam(result);
+        await refreshTeam();
+        startTeamPolling();
+      } catch (error) { $('#join-error').textContent = error.message; }
+    }
+
+    function startTeamPolling() {
+      if (state.poller) clearInterval(state.poller);
+      state.poller = setInterval(pollTeam, 15000);
+    }
+
+    async function loadTeam() {
+      $('#home-view').hidden = true;
+      $('#team-view').hidden = false;
+      $('#join-view').hidden = true;
+      $('#team-play').hidden = true;
+      if (!config.joinToken) {
+        showMessage('Open the team link provided by your facilitator.', true);
+        return;
+      }
+      try {
+        var bootstrap = await call('teamBootstrap', config.joinToken);
+        state.teamStory = bootstrap.story;
+        $('#join-heading').textContent = state.teamStory.identity.title;
+        $('#join-form [name="role"]').innerHTML = '<option value="">Choose your role</option>' +
+          bootstrap.roles.map(function(role) { return '<option>' + esc(role) + '</option>'; }).join('');
+        $('#join-form').addEventListener('submit', joinTeam);
+        $('#join-view').hidden = false;
+        var savedToken = sessionStorage.getItem(teamTokenKey);
+        var saved = JSON.parse(sessionStorage.getItem(teamInfoKey) || 'null');
+        if (savedToken && saved && saved.team) {
+          state.teamToken = savedToken;
+          state.team = saved.team;
+          state.teamStory = saved.story || state.teamStory;
+          state.submission = saved.submission;
+          state.teamEnded = saved.eventEnded;
+          await refreshTeam();
+          startTeamPolling();
+        }
+      } catch (error) { showMessage(error.message, true); }
+    }
+
+    function renderStaticHome() {
+      state.view = 'home';
+      renderHome();
+      $('#home-view').hidden = false;
+    }
+
+    async function initialize() {
+      $('#brand-logo').src = assetUrl('/assets/Nerdy%20Nutrition%20Logo.jpg');
+      $('#top-navigation').innerHTML =
+        '<a href="' + esc(config.webAppUrl) + '?view=facilitator">Facilitator portal</a> ' +
+        '<a href="' + esc(config.webAppUrl) + '?view=owner">Owner admin</a>';
+      $('#invite-form').addEventListener('submit', inviteCustomer);
+      $('#customers').addEventListener('click', function(event) {
+        var button = event.target.closest('[data-delete-customer]');
+        if (button) deleteCustomer(button.dataset.deleteCustomer);
+      });
+      $('#session-form').addEventListener('submit', createSession);
+      $('#session-form').addEventListener('change', function(event) {
+        if (event.target.name === 'organizationId') renderFacilitatorOptions();
+      });
+      $('#session-select').addEventListener('change', function(event) {
+        state.selectedSession = event.target.value;
+        $('#facilitator-dashboard').hidden = !state.selectedSession;
+        if (state.poller) clearInterval(state.poller);
+        state.poller = null;
+        if (state.selectedSession) {
+          pollSession();
+          state.poller = setInterval(pollSession, 15000);
+        }
+      });
+      $('#end-session').addEventListener('click', endSession);
+      $('#help-list').addEventListener('click', function(event) {
+        if (event.target.dataset.clearHelp) clearHelp(event.target.dataset.clearHelp);
+      });
+      $('#story-list').addEventListener('click', function(event) {
+        var editId = event.target.dataset.editStory;
+        if (editId) {
+          var item = state.owner.stories.find(function(story) { return story.id === editId; });
+          if (item) openStoryEditor(item);
+        }
+        if (event.target.dataset.publishStory) publishStory(event.target.dataset.publishStory);
+        if (event.target.dataset.archiveStory) archiveStory(event.target.dataset.archiveStory);
+      });
+      $('#session-list').addEventListener('click', function(event) {
+        if (event.target.dataset.deleteSession) deleteSession(event.target.dataset.deleteSession);
+      });
+      $('#new-story').addEventListener('click', function() { openStoryEditor(null); });
+      $('#close-story-editor').addEventListener('click', function() { $('#story-editor').hidden = true; });
+      $('#add-station').addEventListener('click', function() {
+        var blocks = $$('.station-block', $('#station-editor'));
+        if (blocks.length >= 12) { $('#story-message').textContent = 'A story can contain at most 12 stations.'; return; }
+        var index = blocks.length + 1;
+        $('#station-editor').insertAdjacentHTML('beforeend', stationHtml({
+          id: 'station-' + index, room: 'Station ' + index, activity: 'Activity', instructions: '',
+          unlockCode: 'CODE' + index, clue: '', videoId: '', mapPosition: { x: 50, y: 50 }, hints: []
+        }, index));
+      });
+      $('#station-editor').addEventListener('click', function(event) {
+        var block = event.target.closest('.station-block');
+        if (!block) return;
+        if (event.target.hasAttribute('data-remove-station')) {
+          if ($$('.station-block', $('#station-editor')).length <= 1) {
+            $('#story-message').textContent = 'Keep at least one station.'; return;
+          }
+          block.remove();
+        } else if (event.target.dataset.move) {
+          var sibling = event.target.dataset.move === 'up' ? block.previousElementSibling : block.nextElementSibling;
+          if (!sibling) return;
+          if (event.target.dataset.move === 'up') block.parentElement.insertBefore(block, sibling);
+          else block.parentElement.insertBefore(sibling, block);
+        }
+        $$('.station-block h3', $('#station-editor')).forEach(function(heading, index) {
+          heading.textContent = 'Station ' + (index + 1);
+        });
+      });
+      $('#save-story').addEventListener('click', saveStory);
+      $('#preview-story').addEventListener('click', function() {
+        try {
+          var story = readStoryForm();
+          $('#story-preview').textContent = storyPreviewText(story);
+          $('#story-preview').hidden = false;
+          $('#story-message').textContent = 'Preview generated. Server validation runs when you save.';
+        } catch (error) { $('#story-message').textContent = error.message; }
+      });
+      $('#publish-current').addEventListener('click', async function() {
+        try {
+          if (!state.storyId) await saveStory();
+          if (state.storyId) await publishStory(state.storyId);
+        } catch (error) { $('#story-message').textContent = error.message; }
+      });
+      $('#import-legacy').addEventListener('click', importLegacy);
+      $('#call-help').addEventListener('click', callHelp);
+      $('#team-navigation').addEventListener('click', function() {
+        setTimeout(renderTeam, 0);
+      });
+      addEventListener('hashchange', renderTeam);
+      $$('[data-logout]').forEach(function(button) { button.addEventListener('click', signOut); });
+
+      if (config.view === 'play') {
+        await loadTeam();
+        return;
+      }
+      if (config.view === 'home') {
+        renderStaticHome();
+        return;
+      }
+      if (!loadAuthToken()) {
+        showSignIn(config.view);
+        return;
+      }
+      await routeAfterLogin();
+    }
+
+    initialize().catch(function(error) { showMessage(error.message, true); });
+  })();
+</script>

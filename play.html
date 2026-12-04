@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team Play · Dead Weight</title>
+  <link rel="stylesheet" href="/assets/platform.css">
+</head>
+<body class="play">
+  <header class="play-header">
+    <img id="story-logo" class="logo" src="/assets/Nerdy%20Nutrition%20Logo.jpg" alt="">
+    <div>
+      <p class="eyebrow" id="story-subtitle">Digital mystery activity</p>
+      <h1 id="story-title">Loading session…</h1>
+    </div>
+    <nav id="play-nav"></nav>
+  </header>
+  <main class="shell">
+    <section id="play-message" class="panel" role="status" hidden></section>
+    <section id="join-panel" class="panel narrow" hidden>
+      <h2>Join your team</h2>
+      <p>Enter the session access code from your facilitator. Every teammate should use the same team name and join from their own device.</p>
+      <form id="join-form">
+        <label>Session access code<input name="accessCode" autocomplete="one-time-code" required></label>
+        <label>Team name<input name="teamName" maxlength="80" required></label>
+        <label>Your name<input name="playerName" maxlength="80" required></label>
+        <label>Your role<select name="role" required></select></label>
+        <button>Join and begin</button>
+      </form>
+      <p class="error" id="join-error" role="alert"></p>
+    </section>
+    <div id="play-app" hidden></div>
+    <footer id="play-footer" hidden>
+      <button id="call-facilitator" class="secondary">Call facilitator</button>
+      <span id="help-status" role="status"></span>
+    </footer>
+  </main>
+  <script src="/assets/play.js"></script>
+</body>
+</html>

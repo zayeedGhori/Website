@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Facilitator Portal · Dead Weight</title>
+  <link rel="stylesheet" href="/assets/platform.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Customer facilitator</p>
+        <h1>Assigned sessions</h1>
+      </div>
+      <a href="/platform.html">Home</a>
+    </header>
+    <section id="login-panel" class="panel narrow">
+      <h2>Sign in</h2>
+      <form id="login-form">
+        <label>Email<input name="email" type="email" autocomplete="username" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Sign in</button>
+      </form>
+      <p class="error" id="login-error" role="alert"></p>
+    </section>
+    <section id="password-panel" class="panel narrow" hidden>
+      <h2>Set a new password</h2>
+      <p>Set a new password before opening your assigned sessions.</p>
+      <form id="password-form">
+        <label>New password<input name="password" type="password" minlength="14" autocomplete="new-password" required></label>
+        <button>Update password</button>
+      </form>
+      <p class="error" id="password-error" role="alert"></p>
+    </section>
+    <div id="facilitator-app" hidden>
+      <div class="toolbar">
+        <p id="identity" class="muted"></p>
+        <button class="secondary" data-action="logout">Sign out</button>
+      </div>
+      <section class="panel">
+        <label>Session<select id="session-select"><option value="">Choose a session</option></select></label>
+        <div id="session-summary"></div>
+        <div id="facilitator-status" role="status"></div>
+      </section>
+      <section class="panel" id="facilitator-dashboard" hidden>
+        <div id="session-metrics" class="stats"></div>
+        <div id="help-requests"></div>
+        <h2>Teams</h2>
+        <div id="facilitator-teams"></div>
+        <h2>Submissions</h2>
+        <div id="facilitator-submissions"></div>
+        <button id="end-session" class="danger">End session and show thank-you screen</button>
+        <p id="end-status" role="status"></p>
+      </section>
+      <section class="panel">
+        <h2>My session history</h2>
+        <div id="customer-history"></div>
+      </section>
+    </div>
+  </main>
+  <script src="/assets/platform.js"></script>
+</body>
+</html>

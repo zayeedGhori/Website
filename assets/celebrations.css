@@ -1,0 +1,123 @@
+.dw-page-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: #10234f;
+  color: #fff;
+  font: 700 1.1rem/1.4 system-ui, sans-serif;
+}
+
+.dw-page-loader[hidden] {
+  display: none;
+}
+
+.dw-page-loader span {
+  padding: 1rem 1.5rem;
+  border: 2px solid #ffffff80;
+  border-radius: 12px;
+}
+
+.dw-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dw-confetti-local {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.dw-confetti-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.dw-confetti-piece {
+  position: absolute;
+  top: -12px;
+  left: var(--left);
+  width: var(--size);
+  height: calc(var(--size) * .65);
+  border-radius: 2px;
+  background: var(--color);
+  animation: dw-confetti-fall var(--duration) ease-in var(--delay) forwards;
+}
+
+.dw-winner-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: #10234fd9;
+  color: #fff;
+  text-align: center;
+}
+
+.dw-winner-card {
+  width: min(100%, 620px);
+  padding: clamp(2rem, 8vw, 4rem) 1.5rem;
+  border: 3px solid #ffbf47;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 12px 50px #0006;
+  color: #10234f;
+  animation: dw-winner-pop .45s cubic-bezier(.2, .8, .2, 1.2) both;
+}
+
+.dw-winner-card h1 {
+  margin: 0;
+  color: #8e44c7;
+  font: 800 clamp(2.5rem, 9vw, 5rem)/1.05 system-ui, sans-serif;
+}
+
+.dw-winner-card p {
+  margin: 1rem 0 1.5rem;
+  font: 600 1.15rem/1.5 system-ui, sans-serif;
+}
+
+.dw-winner-card button {
+  border: 0;
+  border-radius: 9px;
+  padding: .8rem 1.5rem;
+  background: #10234f;
+  color: #fff;
+  cursor: pointer;
+  font: 700 1rem/1.3 system-ui, sans-serif;
+}
+
+@keyframes dw-confetti-fall {
+  to {
+    transform: translate3d(var(--dx), var(--fall), 0) rotate(var(--rotate));
+    opacity: 0;
+  }
+}
+
+@keyframes dw-winner-pop {
+  from {
+    transform: scale(.8);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media(prefers-reduced-motion: reduce) {
+  .dw-confetti {
+    display: none;
+  }
+
+  .dw-winner-card {
+    animation: none;
+  }
+}

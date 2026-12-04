@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <title>
+   Dead Weight: Facilitator Portal
+  </title>
+  <link href="/assets/celebrations.css" rel="stylesheet"/>
+  <style>
+   :root {
+  --p: #8e44c7;
+  --n: #10234f;
+  --c: #eaeed0;
+  --w: #fff
+}
+
+* {
+  box-sizing: border-box
+}
+
+body {
+  margin: 0;
+  font: 15px/1.45 system-ui, sans-serif;
+  background: var(--c);
+  color: var(--n)
+}
+
+header {
+  background: var(--p);
+  color: #fff;
+  padding: .7rem 1rem;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .15rem;
+  flex: 1
+}
+
+.brand img {
+  display: block;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain
+}
+
+header h1 {
+  font-size: 1.15rem;
+  margin: 0
+}
+
+#conn {
+  font-size: .8rem
+}
+
+main {
+  padding: 1rem;
+  max-width: 1200px;
+  margin: 0 auto
+}
+
+.stats {
+  display: flex;
+  gap: .8rem;
+  flex-wrap: wrap
+}
+
+.stat {
+  background: var(--w);
+  border-radius: 10px;
+  padding: .6rem 1.1rem;
+  min-width: 120px;
+  box-shadow: 0 1px 3px #0002
+}
+
+.stat b {
+  display: block;
+  font-size: 1.6rem
+}
+
+h2 {
+  margin: 1.4rem 0 .5rem
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--w);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px #0002
+}
+
+th,
+td {
+  padding: .5rem .7rem;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+  vertical-align: top
+}
+
+th {
+  background: var(--n);
+  color: #fff;
+  font-weight: 600
+}
+
+.pips {
+  display: flex;
+  gap: 4px
+}
+
+.pip {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ddd;
+  font-size: .7rem;
+  display: grid;
+  place-items: center;
+  color: #fff
+}
+
+.pip.on {
+  background: var(--p)
+}
+
+.pip.fin {
+  background: #1a7f37
+}
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 4px;
+  background: #bbb
+}
+
+.dot.on {
+  background: #1a7f37
+}
+
+button {
+  background: var(--p);
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  padding: .35rem .8rem;
+  cursor: pointer;
+  font: inherit
+}
+
+button.alt {
+  background: var(--n)
+}
+
+button.del {
+  background: #b3261e
+}
+
+.help {
+  background: #fff3cd;
+  border: 2px solid #e0a800;
+  border-radius: 10px;
+  padding: .6rem 1rem;
+  margin: .8rem 0;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between
+}
+
+.sub {
+  background: var(--w);
+  border-radius: 10px;
+  padding: .8rem 1rem;
+  margin: .6rem 0;
+  box-shadow: 0 1px 3px #0002
+}
+
+.ok {
+  color: #1a7f37;
+  font-weight: 700
+}
+
+.bad {
+  color: #b3261e;
+  font-weight: 700
+}
+
+.mut {
+  color: #666;
+  font-size: .85rem
+}
+
+#login {
+  max-width: 340px;
+  margin: 20vh auto;
+  background: var(--w);
+  padding: 1.5rem;
+  border-radius: 12px;
+  text-align: center
+}
+
+#login input {
+  width: 100%;
+  padding: .5rem;
+  margin: .6rem 0;
+  font: inherit
+}
+
+.tools {
+  display: flex;
+  gap: .5rem;
+  margin-left: auto
+}
+
+.feedback-prompt {
+  max-width: 850px;
+  margin: 1.5rem auto 2rem;
+  padding: 1.6rem;
+  border: 2px solid #d8c8e8;
+  border-radius: 16px;
+  background: var(--w);
+  box-shadow: 0 2px 10px #0002;
+  text-align: center;
+  transition: border-color .2s, box-shadow .2s
+}
+
+.feedback-prompt.ready {
+  border-color: var(--p);
+  box-shadow: 0 4px 16px #8e44c733
+}
+
+.feedback-prompt h2 {
+  margin: .2rem 0 .5rem
+}
+
+.feedback-prompt p {
+  max-width: 680px;
+  margin: .5rem auto 1rem
+}
+
+.feedback-prompt button {
+  padding: .9rem 1.5rem;
+  font-size: 1.05rem;
+  font-weight: 700
+}
+
+.feedback-prompt button:disabled {
+  background: #1a7f37;
+  cursor: default
+}
+
+#feedback-status {
+  min-height: 1.4em;
+  margin-bottom: 0
+}
+
+@media(max-width:700px) {
+
+  th:nth-child(n+6),
+  td:nth-child(n+6) {
+    display: none
+  }
+}
+  </style>
+ </head>
+ <body>
+  <div aria-hidden="true" class="dw-page-loader" hidden id="page-loader">
+   <span>Loading facilitator portal...</span>
+  </div>
+  <div id="login">
+   <h2>
+    Facilitator login
+   </h2>
+   <input autofocus="" id="pw" placeholder="Admin password" type="password"/>
+   <button onclick="login()">
+    Enter
+   </button>
+   <p class="bad" id="err">
+   </p>
+  </div>
+  <div hidden="" id="portal">
+   <header>
+    <div class="brand">
+     <img src="/assets/Nerdy%20Nutrition%20Logo.jpg" alt="Nerdy Nutrition">
+     <h1>Dead Weight: Facilitator Portal</h1>
+    </div>
+    <span id="conn">
+     connecting...
+    </span>
+    <span class="tools">
+     <button class="alt" onclick="csv()">
+      Export CSV
+     </button>
+     <button class="del" onclick="resetAll()">
+      Reset event
+     </button>
+    </span>
+   </header>
+   <main>
+    <div id="alerts">
+    </div>
+    <section id="feedback-prompt" class="feedback-prompt" aria-live="polite">
+     <h2>Thank your teams and collect feedback</h2>
+     <p id="feedback-description">When the event is over, send every team to a thank-you screen with a large button for your feedback form.</p>
+     <button id="feedback-broadcast" onclick="endEvent()">End game and show feedback to all teams</button>
+     <p id="feedback-status" class="mut" role="status"></p>
+    </section>
+    <div class="stats" id="stats">
+    </div>
+    <h2>
+     Teams
+    </h2>
+    <div id="teams">
+    </div>
+    <h2>
+     Submissions
+    </h2>
+    <div id="subs">
+    </div>
+   </main>
+  </div>
+  <script src="/assets/celebrations.js"></script>
+  <script>
+   const NAMES = {
+  home: 'Home',
+  how: 'How It Works',
+  case: 'The Case',
+  kit: 'Detective Kit',
+  map: 'Floor Plan',
+  suspects: 'Suspects',
+  s1: 'Station 1',
+  s2: 'Station 2',
+  s3: 'Station 3',
+  s4: 'Station 4',
+  hints: 'Hints',
+  solve: 'Solve It',
+  debrief: 'Debrief'
+};
+const KEYEV = ['Termination letter', 'Fingerprint on the receipt', "Morgan's badge swipe"];
+let key = sessionStorage.getItem('dwk') || '',
+  D = {
+    now: Date.now(),
+    teams: [],
+    eventEnded: false,
+    winner: null
+  },
+  off = 0,
+  es,
+  stationEventsSeen = null,
+  shownWinnerId = '',
+  loadingTimer = 0;
+const $ = s => document.querySelector(s),
+  esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;'
+  } [c]));
+const now = () => Date.now() + off,
+  mmss = ms => {
+    ms = Math.max(0, ms);
+    return Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0')
+  },
+  clock = t => new Date(t).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+async function login() {
+  key = $('#pw').value;
+  const r = await fetch('/api/check?key=' + encodeURIComponent(key));
+  if (r.ok) {
+    sessionStorage.setItem('dwk', key);
+    start()
+  } else $('#err').textContent = 'Wrong password'
+}
+$('#pw').addEventListener('keydown', e => e.key == 'Enter' && login());
+
+function start() {
+  const loader = $('#page-loader');
+  loader.hidden = false;
+  clearTimeout(loadingTimer);
+  loadingTimer = setTimeout(() => {
+    loader.hidden = true;
+  }, 100);
+  $('#login').hidden = true;
+  $('#portal').hidden = false;
+  es = new EventSource('/api/stream?key=' + encodeURIComponent(key));
+  es.onmessage = e => {
+    D = JSON.parse(e.data);
+    off = D.now - Date.now();
+    if (D.winner && D.winner.id !== shownWinnerId) {
+      shownWinnerId = D.winner.id;
+      DWEffects.celebrate(D.winner.team);
+    }
+    $('#conn').textContent = '● live';
+    render()
+  };
+  es.onerror = () => $('#conn').textContent = 'reconnecting...'
+}
+async function act(a, id) {
+  if (a == 'delete' && !confirm('Remove this team?')) return;
+  const response = await fetch('/api/admin', {
+    method: 'POST',
+    headers: {
+      'x-admin': key,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      action: a,
+      id
+    })
+  });
+  if (!response.ok) {
+    const message = 'Facilitator action failed (HTTP ' + response.status + ').';
+    if (a === 'end') throw new Error(message);
+    alert(message);
+  }
+}
+
+async function endEvent() {
+  if (D.eventEnded || !confirm('End the event and send every team to the thank-you and feedback screen?')) return;
+  $('#feedback-status').textContent = 'Sending the thank-you screen to teams...';
+  try {
+    await act('end');
+  } catch (error) {
+    $('#feedback-status').textContent = 'Could not send the feedback screen: ' + error.message;
+  }
+}
+
+function resetAll() {
+  if (confirm('Delete ALL teams and submissions? This is for starting a new event.')) act('reset')
+}
+const online = t => now() - t.last < 45000;
+
+function render() {
+  const T = [...D.teams].sort((a, b) => a.first - b.first),
+    on = T.filter(online).length,
+    fin = T.filter(t => t.sub).length,
+    hp = T.filter(t => t.help),
+    newStationEvents = [];
+  if (stationEventsSeen === null) {
+    stationEventsSeen = {};
+    T.forEach(t => {
+      stationEventsSeen[t.id] = t.lastStation ? t.lastStation.id : '';
+    });
+  } else {
+    T.forEach(t => {
+      const eventId = t.lastStation ? t.lastStation.id : '';
+      if (eventId && stationEventsSeen[t.id] !== eventId) {
+        newStationEvents.push(t.id);
+        stationEventsSeen[t.id] = eventId;
+      }
+    });
+  }
+  const feedbackButton = $('#feedback-broadcast');
+  $('#feedback-prompt').classList.toggle('ready', fin > 0);
+  feedbackButton.disabled = D.eventEnded;
+  feedbackButton.textContent = D.eventEnded
+    ? 'Thank-you screen sent to all teams'
+    : fin > 0
+      ? 'Show thank-you and feedback to all teams'
+      : 'End game and show feedback to all teams';
+  $('#feedback-description').textContent = fin > 0 && !D.eventEnded
+    ? fin + ' team' + (fin === 1 ? ' has' : 's have') + ' finished. Send the thank-you and feedback screen to everyone when you are ready.'
+    : D.eventEnded
+      ? 'All team screens are now showing the thank-you message and feedback form.'
+      : 'When the event is over, send every team to a thank-you screen with a large button for your feedback form.';
+  $('#feedback-status').textContent = D.eventEnded
+    ? 'The feedback screen is live for all teams.'
+    : '';
+  $('#stats').innerHTML = [
+    ['Teams', T.length],
+    ['Online', on],
+    ['Submitted', fin],
+    ['Hints used', T.reduce((n, t) => n + t.hints.length, 0)]
+  ].map(s => `<div class="stat">${s[0]}<b>${s[1]}</b></div>`).join('');
+  $('#alerts').innerHTML = hp.map(t => `<div class="help"><span>&#9888; <b>${esc(t.name)}</b> asked for help at ${clock(t.helpAt)} (now on ${NAMES[t.page]||esc(t.page)})</span><button onclick="act('clearhelp','${t.id}')">Dismiss</button></div>`).join('');
+  $('#teams').innerHTML = T.length
+    ? `<table>
+        <tr>
+          <th>Team</th>
+          <th>Players</th>
+          <th>Progress</th>
+          <th>Now on</th>
+          <th>Time</th>
+          <th>Hints</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+        ${T.map(t => {
+          const end = t.sub ? t.sub.t : now();
+          const pips = [1, 2, 3, 4].map(i => {
+            const unlock = t.unlocks.find(x => x.s == i);
+            const title = unlock ? 'Unlocked +' + mmss(unlock.t - t.first) : 'Not yet';
+            return `<span class="pip ${t.u >= i ? 'on' : ''}" title="${title}">${i}</span>`;
+          }).join('') + `<span class="pip ${t.sub ? 'fin' : ''}" title="Submitted">&#10003;</span>`;
+
+          return `<tr>
+            <td><b>${esc(t.name)}</b></td>
+            <td class="mut">${Object.values(t.members || {}).map(member => {
+              const label = [member.name, member.role].filter(Boolean).map(esc).join(' · ');
+              return label ? `<div>${label}</div>` : '';
+            }).join('') || '-'}</td>
+            <td data-team-progress="${esc(t.id)}"><div class="pips">${pips}</div></td>
+            <td>${t.sub ? 'Finished' : NAMES[t.page] || esc(t.page)}</td>
+            <td>${mmss(end - t.first)}</td>
+            <td>${t.hints.length}</td>
+            <td><span class="dot ${online(t) ? 'on' : ''}"></span>${online(t) ? 'Online' : 'seen ' + clock(t.last)}</td>
+            <td><button class="del" onclick="act('delete','${t.id}')">Remove</button></td>
+          </tr>`;
+        }).join('')}
+      </table>`
+    : '<p class="mut">No teams yet. They appear here when they check in.</p>';
+
+  const submissions = T.filter(t => t.sub).sort((a, b) => a.sub.t - b.sub.t);
+  $('#subs').innerHTML = submissions.length
+    ? submissions.map(t => {
+        const submission = t.sub;
+        const isCorrect = submission.who == D.killer;
+        const evidence = submission.ev.length
+          ? submission.ev.map(item => `<span class="${KEYEV.includes(item) ? 'ok' : 'bad'}">${esc(item)}</span>`).join(', ')
+          : '<span class="mut">none</span>';
+        const motive = esc(submission.motive) || '<span class="mut">(blank)</span>';
+        const hints = t.hints.length
+          ? ' (' + t.hints.map(hint => esc(hint.h)).join('; ') + ')'
+          : '';
+
+        return `<div class="sub">
+          <b>${esc(t.name)}</b> &middot; ${clock(submission.t)} (${mmss(submission.t - t.first)} total) &middot;
+          Score <b>${submission.pts}/11</b><br>
+          Accused: ${esc(submission.who)}
+          <span class="${isCorrect ? 'ok' : 'bad'}">${isCorrect ? 'Correct' : 'Incorrect'}</span><br>
+          Evidence ticked: ${evidence}<br>
+          Motive and method: <i>${motive}</i><br>
+          <span class="mut">Hints used: ${t.hints.length}${hints}</span>
+        </div>`;
+      }).join('')
+    : '<p class="mut">No submissions yet.</p>';
+  newStationEvents.forEach(id => {
+    const cell = [...document.querySelectorAll('[data-team-progress]')]
+      .find(element => element.dataset.teamProgress === id);
+    if (cell) DWEffects.confetti(cell, 18);
+  });
+}
+
+function csv() {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"',
+    rows = [
+      ['Team', 'Players', 'Stations unlocked', 'Hints', 'Submitted', 'Accused', 'Correct', 'Score', 'Evidence ticked', 'Motive', 'Total minutes']
+    ];
+  D.teams.forEach(t => {
+    const s = t.sub;
+    const players = Object.values(t.members || {}).map(member => [member.name, member.role].filter(Boolean).join(' - ')).filter(Boolean).join('; ');
+    rows.push([t.name, players, t.u, t.hints.length, s ? clock(s.t) : '', s ? s.who : '', s ? (s.who == D.killer ? 'Yes' : 'No') : '', s ? s.pts : '', s ? s.ev.join('; ') : '', s ? s.motive : '', s ? ((s.t - t.first) / 60000).toFixed(1) : ''])
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], {
+    type: 'text/csv'
+  }));
+  a.download = 'deadweight-results.csv';
+  a.click()
+}
+setInterval(() => {
+  if (!$('#portal').hidden) render()
+}, 5000);
+if (key) fetch('/api/check?key=' + encodeURIComponent(key)).then(r => r.ok ? start() : 0);
+  </script>
+ </body>
+</html>
+
